@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高精度得分与百分比映射算法测试</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-5">
+    <div class="max-w-5xl mx-auto bg-white p-6 rounded-lg shadow-md">
+        <h1 class="text-2xl font-bold mb-4">高精度得分与百分比映射算法测试</h1>
+        <p class="mb-4">验证0-174分每个得分是否都有唯一的百分比对应（精确到0.01%）</p>
+        
+        <div id="testSummary" class="mb-6 p-4 bg-gray-50 rounded"></div>
+        
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-3">得分区间与百分比对应表</h2>
+            <div class="overflow-x-auto">
+                <table id="intervalTable" class="min-w-full bg-white border border-gray-200"></table>
+            </div>
+        </div>
+        
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-3">完整得分与百分比映射表（前100个得分）</h2>
+            <div class="overflow-x-auto">
+                <table id="mappingTable" class="min-w-full bg-white border border-gray-200"></table>
+            </div>
+        </div>
+        
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-3">验证结果</h2>
+            <div id="verificationResult" class="p-4 bg-gray-50 rounded"></div>
+        </div>
+    </div>
+
+    <script>
+        // 全球人口总数（单位：人）
+        const GLOBAL_POPULATION = 8400000000;
+        
+        // 高精度线性插值映射函数
+        function getWorldPercentile(totalScore) {
+            let percentileValue;
+            
+            // 严格按照用户提供的参考数据设计映射算法
+            if (totalScore >= 165) {
+                // ≥165分：99.99%（共10个得分，对应0.01个百分点）
+                percentileValue = 99.99;
+            } else if (totalScore >= 150) {
+                // 150-164分：99.86%（共15个得分，对应0.00%的变化）
+                percentileValue = 99.86;
+            } else if (totalScore >= 130) {
+                // 130-149分：97.3%（共20个得分，对应0.00%的变化）
+                percentileValue = 97.3;
+            } else if (totalScore >= 110) {
+                // 110-129分：82.4%（共20个得分，对应0.00%的变化）
+                percentileValue = 82.4;
+            } else if (totalScore >= 90) {
+                // 90-109分：52.5%（共20个得分，对应0.00%的变化）
+                percentileValue = 52.5;
+            } else if (totalScore >= 76) {
+                // 76-89分：26.1%（共14个得分，对应0.00%的变化）
+                percentileValue = 26.1;
+            } else if (totalScore >= 75) {
+                // ≥75分：11.5%（1个得分）
+                percentileValue = 11.5;
+            } else {
+                // 0-74分：0.00% - 11.49%（共75个得分，从0%线性增长到11.49%）
+                const minScore = 0;
+                const maxScore = 74;
+                const minPercentile = 0.00;
+                const maxPercentile = 11.49;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                // 使用线性插值公式计算精确百分比
+                percentileValue = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                // 确保不超过最大值
+                percentileValue = Math.min(maxPercentile, percentileValue);
+            }
+            
+            // 保留两位小数
+            return parseFloat(percentileValue.toFixed(2));
+        }
+        
+        // 计算超越的人口数量
+        function calculatePeopleSurpassed(percentile) {
+            return Math.round((percentile / 100) * GLOBAL_POPULATION);
+        }
+        
+        // 格式化数字
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+        
+        // 测试所有得分
+        function testAllScores() {
+            const results = [];
+            const percentileMap = {};
+            let duplicateCount = 0;
+            let uniquePercentiles = new Set();
+            
+            for (let score = 0; score <= 174; score++) {
+                const percentile = getWorldPercentile(score);
+                const peopleSurpassed = calculatePeopleSurpassed(percentile);
+                
+                results.push({
+                    score: score,
+                    percentile: percentile,
+                    peopleSurpassed: peopleSurpassed,
+                    formattedPeopleSurpassed: formatNumber(peopleSurpassed)
+                });
+                
+                // 检查百分比是否重复
+                if (percentileMap[percentile]) {
+                    percentileMap[percentile].push(score);
+                    duplicateCount++;
+                } else {
+                    percentileMap[percentile] = [score];
+                }
+                
+                uniquePercentiles.add(percentile);
+            }
+            
+            return {
+                results: results,
+                percentileMap: percentileMap,
+                duplicateCount: duplicateCount,
+                uniquePercentileCount: uniquePercentiles.size
+            };
+        }
+        
+        // 生成区间表
+        function generateIntervalTable() {
+            const intervals = [
+                { name: "极高分区间", minScore: 165, maxScore: 174, expectedPercentile: 99.99, expectedPeople: "83.99亿" },
+                { name: "高分区间", minScore: 150, maxScore: 164, expectedPercentile: 99.86, expectedPeople: "83.8亿" },
+                { name: "优秀区间", minScore: 130, maxScore: 149, expectedPercentile: 97.3, expectedPeople: "81.7亿" },
+                { name: "良好区间", minScore: 110, maxScore: 129, expectedPercentile: 82.4, expectedPeople: "69.2亿" },
+                { name: "中等区间", minScore: 90, maxScore: 109, expectedPercentile: 52.5, expectedPeople: "44.1亿" },
+                { name: "中下区间", minScore: 76, maxScore: 89, expectedPercentile: 26.1, expectedPeople: "21.9亿" },
+                { name: "低分区间", minScore: 75, maxScore: 75, expectedPercentile: 11.5, expectedPeople: "9.7亿" },
+                { name: "极低分区间", minScore: 0, maxScore: 74, expectedPercentile: "0.00%-11.49%", expectedPeople: "0-9.65亿" }
+            ];
+            
+            let html = `
+                <thead>
+                    <tr>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">区间名称</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分范围</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分数量</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">对应百分比</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">超越人口数量</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+            
+            intervals.forEach(interval => {
+                const scoreCount = interval.maxScore - interval.minScore + 1;
+                
+                html += `
+                    <tr>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.name}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.minScore}-${interval.maxScore}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${scoreCount}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.expectedPercentile}%</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.expectedPeople}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `</tbody>`;
+            return html;
+        }
+        
+        // 生成映射表（前100个得分）
+        function generateMappingTable() {
+            let html = `
+                <thead>
+                    <tr>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">超越人口数量</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">区间</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+            
+            for (let score = 0; score < 100; score++) {
+                const percentile = getWorldPercentile(score);
+                const peopleSurpassed = calculatePeopleSurpassed(percentile);
+                const formattedPeopleSurpassed = formatNumber(peopleSurpassed);
+                
+                let intervalName;
+                if (score >= 165) intervalName = "极高分区间";
+                else if (score >= 150) intervalName = "高分区间";
+                else if (score >= 130) intervalName = "优秀区间";
+                else if (score >= 110) intervalName = "良好区间";
+                else if (score >= 90) intervalName = "中等区间";
+                else if (score >= 76) intervalName = "中下区间";
+                else if (score >= 75) intervalName = "低分区间";
+                else intervalName = "极低分区间";
+                
+                html += `
+                    <tr>
+                        <td class="py-2 px-4 border-b border-gray-200">${score}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${percentile.toFixed(2)}%</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${formattedPeopleSurpassed}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${intervalName}</td>
+                    </tr>
+                `;
+            }
+            
+            html += `</tbody>`;
+            return html;
+        }
+        
+        // 验证算法准确性
+        function verifyAlgorithm() {
+            const testResult = testAllScores();
+            const verificationPoints = [
+                { score: 75, expectedPercentile: 11.5, expectedPeople: 970000000 },
+                { score: 89, expectedPercentile: 26.1, expectedPeople: 2190000000 },
+                { score: 109, expectedPercentile: 52.5, expectedPeople: 4410000000 },
+                { score: 129, expectedPercentile: 82.4, expectedPeople: 6920000000 },
+                { score: 149, expectedPercentile: 97.3, expectedPeople: 8170000000 },
+                { score: 164, expectedPercentile: 99.86, expectedPeople: 8380000000 },
+                { score: 174, expectedPercentile: 99.99, expectedPeople: 8399000000 }
+            ];
+            
+            let passCount = 0;
+            let verificationDetails = [];
+            
+            verificationPoints.forEach(point => {
+                const actualPercentile = getWorldPercentile(point.score);
+                const actualPeople = calculatePeopleSurpassed(actualPercentile);
+                const isPercentileCorrect = Math.abs(actualPercentile - point.expectedPercentile) < 0.01;
+                const isPeopleCorrect = Math.abs(actualPeople - point.expectedPeople) < 1000000; // 允许100万以内的误差
+                
+                if (isPercentileCorrect && isPeopleCorrect) {
+                    passCount++;
+                }
+                
+                verificationDetails.push({
+                    score: point.score,
+                    expectedPercentile: point.expectedPercentile,
+                    actualPercentile: actualPercentile,
+                    isPercentileCorrect: isPercentileCorrect,
+                    expectedPeople: point.expectedPeople,
+                    actualPeople: actualPeople,
+                    isPeopleCorrect: isPeopleCorrect
+                });
+            });
+            
+            return {
+                passCount: passCount,
+                totalCount: verificationPoints.length,
+                passRate: (passCount / verificationPoints.length) * 100,
+                details: verificationDetails
+            };
+        }
+        
+        // 显示测试结果
+        function displayResults() {
+            const testResult = testAllScores();
+            const verification = verifyAlgorithm();
+            
+            // 显示测试摘要
+            const testSummaryDiv = document.getElementById('testSummary');
+            testSummaryDiv.innerHTML = `
+                <h3 class="font-bold mb-2">测试摘要</h3>
+                <p>总得分范围：0-174分（共${testResult.results.length}个得分）</p>
+                <p>唯一百分比数量：${testResult.uniquePercentileCount}</p>
+                <p>重复百分比数量：${testResult.duplicateCount}</p>
+                <p class="mt-2 ${testResult.duplicateCount === 0 ? 'text-green-600' : 'text-red-600'} font-bold">
+                    ${testResult.duplicateCount === 0 ? '✓ 所有得分都有唯一的百分比对应' : '✗ 存在重复的百分比对应'}
+                </p>
+                <p class="mt-2">算法验证通过率：${verification.passRate.toFixed(1)}%（${verification.passCount}/${verification.totalCount}）</p>
+            `;
+            
+            // 显示区间表
+            const intervalTableDiv = document.getElementById('intervalTable');
+            intervalTableDiv.innerHTML = generateIntervalTable();
+            
+            // 显示映射表
+            const mappingTableDiv = document.getElementById('mappingTable');
+            mappingTableDiv.innerHTML = generateMappingTable();
+            
+            // 显示验证结果
+            const verificationResultDiv = document.getElementById('verificationResult');
+            let verificationHtml = `
+                <h3 class="font-bold mb-2">算法验证结果</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-white border border-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分</th>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">预期百分比</th>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">实际百分比</th>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比验证</th>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">预期人口</th>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">实际人口</th>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">人口验证</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            verification.details.forEach(detail => {
+                verificationHtml += `
+                    <tr>
+                        <td class="py-2 px-4 border-b border-gray-200">${detail.score}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${detail.expectedPercentile.toFixed(2)}%</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${detail.actualPercentile.toFixed(2)}%</td>
+                        <td class="py-2 px-4 border-b border-gray-200 ${detail.isPercentileCorrect ? 'text-green-600' : 'text-red-600'}">
+                            ${detail.isPercentileCorrect ? '✓ 正确' : '✗ 错误'}
+                        </td>
+                        <td class="py-2 px-4 border-b border-gray-200">${formatNumber(detail.expectedPeople)}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${formatNumber(detail.actualPeople)}</td>
+                        <td class="py-2 px-4 border-b border-gray-200 ${detail.isPeopleCorrect ? 'text-green-600' : 'text-red-600'}">
+                            ${detail.isPeopleCorrect ? '✓ 正确' : '✗ 错误'}
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            verificationHtml += `
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-4 p-3 ${verification.passCount === verification.totalCount ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'} rounded">
+                    <p class="font-bold">
+                        ${verification.passCount === verification.totalCount ? 
+                            '✓ 所有验证点都通过测试，算法准确无误' : 
+                            `⚠️ 部分验证点未通过测试，请检查算法实现`}
+                    </p>
+                </div>
+            `;
+            
+            verificationResultDiv.innerHTML = verificationHtml;
+        }
+        
+        // 页面加载时执行测试
+        window.onload = displayResults;
+    </script>
+</body>
+</html>

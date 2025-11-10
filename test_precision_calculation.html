@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EQ情商测评 - 百分比和人数统计精度测试</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#6C2BD9',
+            accent: '#8A4FFF',
+            light: '#F8F4FF',
+            dark: '#333333',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .transition-custom {
+        transition: all 0.3s ease;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans p-8">
+  <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-lg p-6">
+    <h1 class="text-2xl font-bold text-primary mb-6 text-center">百分比和人数统计精度测试</h1>
+    
+    <div class="mb-8">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">得分与百分比对应关系</h2>
+      <div class="overflow-x-auto">
+        <table class="min-w-full bg-white">
+          <thead>
+            <tr>
+              <th class="py-2 px-4 border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">得分范围</th>
+              <th class="py-2 px-4 border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">得分</th>
+              <th class="py-2 px-4 border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">计算百分比</th>
+              <th class="py-2 px-4 border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">超过人数 (84亿)</th>
+            </tr>
+          </thead>
+          <tbody id="test-table-body">
+            <!-- 测试数据将通过JavaScript动态生成 -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <div class="mb-8">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">自定义得分测试</h2>
+      <div class="flex items-center space-x-4">
+        <input type="number" id="custom-score" min="0" max="174" value="130" class="border rounded-lg px-3 py-2 w-32">
+        <button id="calculate-btn" class="bg-primary hover:bg-accent text-white font-medium py-2 px-4 rounded-lg transition-custom">
+          计算结果
+        </button>
+      </div>
+      <div id="custom-result" class="mt-4 p-4 bg-light rounded-lg hidden">
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">您的得分:</span>
+          <span id="custom-score-display" class="font-medium">130</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">世界人群占比:</span>
+          <span id="custom-percentile" class="font-medium text-primary">68%</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-600">超过人数:</span>
+          <span id="custom-population" class="font-medium text-primary">57.12亿</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="p-4 bg-light rounded-lg">
+      <h3 class="font-semibold text-primary mb-2">测试说明</h3>
+      <p class="text-gray-700">
+        本测试验证了EQ情商测评中百分比和人数统计的精确计算。根据用户得分，系统会计算出精确到个位数的百分比占比，
+        并根据84亿全球人口总数计算出用户超过的具体人数。计算方法如下：
+      </p>
+      <ul class="list-disc pl-5 mt-2 space-y-1 text-gray-700">
+        <li>0-89分：0%-9%（线性分布）</li>
+        <li>90-129分：10%-50%（线性分布）</li>
+        <li>130-149分：50%-85%（线性分布）</li>
+        <li>150-174分：86%-99%（线性分布）</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    // 根据得分计算精确的百分位数值
+    function calculatePercentile(totalScore) {
+      let worldPercentile;
+      
+      if (totalScore >= 150) {
+        // 150-174分：高于85%，计算更精确的百分比
+        // 150分对应86%，174分对应99%
+        worldPercentile = Math.min(99, 85 + Math.round((totalScore - 149) * 0.56)).toString() + '%';
+      } else if (totalScore >= 130) {
+        // 130-149分：50%-85%，计算更精确的百分比
+        // 130分对应50%，149分对应85%
+        worldPercentile = Math.round(50 + ((totalScore - 130) / 19) * 35).toString() + '%';
+      } else if (totalScore >= 90) {
+        // 90-129分：10%-50%，计算更精确的百分比
+        // 90分对应10%，129分对应50%
+        worldPercentile = Math.round(10 + ((totalScore - 90) / 39) * 40).toString() + '%';
+      } else {
+        // 0-89分：低于10%，计算更精确的百分比
+        // 0分对应0%，89分对应9%
+        worldPercentile = Math.min(9, Math.round((totalScore / 89) * 9)).toString() + '%';
+      }
+      
+      return worldPercentile;
+    }
+    
+    // 计算超过的人数
+    function calculatePeopleExceeded(percentileStr) {
+      const worldPopulation = 8400000000; // 全球人口84亿
+      const percentileValue = parseFloat(percentileStr) || 0; // 确保不为NaN
+      const peopleExceeded = (worldPopulation * (percentileValue / 100));
+      const peopleExceededRounded = Math.round(peopleExceeded / 100) * 100; // 精确到百位数
+      return peopleExceededRounded;
+    }
+    
+    // 格式化数字（添加千位分隔符）
+    function formatNumber(num) {
+      if (num >= 1000000000) {
+        return (num / 1000000000).toFixed(2) + '亿';
+      } else if (num >= 10000) {
+        return (num / 10000).toFixed(2) + '万';
+      } else {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      }
+    }
+    
+    // 生成测试数据
+    function generateTestData() {
+      const testScores = [
+        { range: "0-89分", scores: [0, 45, 89] },
+        { range: "90-129分", scores: [90, 110, 129] },
+        { range: "130-149分", scores: [130, 140, 149] },
+        { range: "150-174分", scores: [150, 160, 174] }
+      ];
+      
+      const tableBody = document.getElementById('test-table-body');
+      
+      testScores.forEach(group => {
+        group.scores.forEach(score => {
+          const percentile = calculatePercentile(score);
+          const peopleExceeded = calculatePeopleExceeded(percentile);
+          const formattedPeople = formatNumber(peopleExceeded);
+          
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="py-2 px-4 border-b border-gray-200">${group.range}</td>
+            <td class="py-2 px-4 border-b border-gray-200">${score}</td>
+            <td class="py-2 px-4 border-b border-gray-200 font-medium text-primary">${percentile}</td>
+            <td class="py-2 px-4 border-b border-gray-200">${formattedPeople}</td>
+          `;
+          
+          tableBody.appendChild(row);
+        });
+      });
+    }
+    
+    // 自定义得分计算
+    document.getElementById('calculate-btn').addEventListener('click', function() {
+      const scoreInput = document.getElementById('custom-score');
+      const score = parseInt(scoreInput.value);
+      
+      if (isNaN(score) || score < 0 || score > 174) {
+        alert('请输入有效的得分（0-174）');
+        return;
+      }
+      
+      const percentile = calculatePercentile(score);
+      const peopleExceeded = calculatePeopleExceeded(percentile);
+      const formattedPeople = formatNumber(peopleExceeded);
+      
+      document.getElementById('custom-score-display').textContent = score;
+      document.getElementById('custom-percentile').textContent = percentile;
+      document.getElementById('custom-population').textContent = formattedPeople;
+      document.getElementById('custom-result').classList.remove('hidden');
+    });
+    
+    // 页面加载完成后生成测试数据
+    window.addEventListener('load', generateTestData);
+  </script>
+</body>
+</html>

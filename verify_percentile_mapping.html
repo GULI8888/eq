@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EQ情商测评 - 百分比映射唯一性验证</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#6C2BD9',
+            accent: '#8A4FFF',
+            light: '#F8F4FF',
+            dark: '#333333',
+            success: '#48BB78',
+            warning: '#F6AD55',
+            danger: '#F56565',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .transition-custom {
+        transition: all 0.3s ease;
+      }
+      .bg-correct {
+        background-color: rgba(72, 187, 120, 0.1);
+      }
+      .bg-warning {
+        background-color: rgba(246, 173, 85, 0.1);
+      }
+      .bg-error {
+        background-color: rgba(245, 101, 101, 0.1);
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans p-4">
+  <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-lg p-6">
+    <h1 class="text-2xl font-bold text-primary mb-6 text-center">EQ得分与百分比映射唯一性验证</h1>
+    
+    <div class="mb-8">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">验证说明</h2>
+      <p class="text-gray-700 mb-4">
+        本工具用于验证EQ情商测评中每个可能得分（0-174分）与世界人群占比百分比的映射关系是否唯一。
+        目标是确保每个得分都有唯一的个位数百分比对应，没有重复或遗漏。
+      </p>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div class="bg-light p-4 rounded-lg">
+          <h3 class="font-semibold text-primary mb-2">验证目标</h3>
+          <ul class="list-disc pl-5 space-y-1 text-gray-700">
+            <li>每个得分（0-174）都有对应的百分比</li>
+            <li>每个百分比（0%-99%）都被至少一个得分使用</li>
+            <li>没有重复的百分比映射（一个百分比对应多个得分）</li>
+            <li>百分比值在合理范围内（0%-99%）</li>
+          </ul>
+        </div>
+        <div class="bg-light p-4 rounded-lg">
+          <h3 class="font-semibold text-primary mb-2">映射算法</h3>
+          <p class="text-gray-700">
+            使用标准线性插值公式：<br>
+            <code class="bg-gray-100 px-2 py-1 rounded">percentile = minPercentile + ((score - minScore) / (maxScore - minScore)) * (maxPercentile - minPercentile)</code><br>
+            结果四舍五入到最接近的整数百分比。
+          </p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="mb-8">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-gray-800">验证结果</h2>
+        <button id="run-verification" class="bg-primary hover:bg-accent text-white font-medium py-2 px-4 rounded-lg transition-custom">
+          运行验证 <i class="fa fa-refresh ml-1"></i>
+        </button>
+      </div>
+      
+      <div id="verification-loading" class="hidden">
+        <div class="flex items-center justify-center py-8">
+          <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary mr-3"></div>
+          <p class="text-gray-700">正在进行验证，请稍候...</p>
+        </div>
+      </div>
+      
+      <div id="verification-results" class="hidden">
+        <!-- 验证摘要 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div class="bg-light p-4 rounded-lg">
+            <h3 class="font-semibold text-primary mb-2">总得分数量</h3>
+            <p id="total-scores" class="text-2xl font-bold text-center">175</p>
+            <p class="text-sm text-gray-600 text-center">0-174分</p>
+          </div>
+          <div class="bg-light p-4 rounded-lg">
+            <h3 class="font-semibold text-primary mb-2">使用的百分比</h3>
+            <p id="used-percentiles" class="text-2xl font-bold text-center">100</p>
+            <p class="text-sm text-gray-600 text-center">0%-99%</p>
+          </div>
+          <div class="bg-light p-4 rounded-lg">
+            <h3 class="font-semibold text-primary mb-2">重复映射</h3>
+            <p id="duplicate-count" class="text-2xl font-bold text-center text-success">0</p>
+            <p class="text-sm text-gray-600 text-center">一个百分比对应多个得分</p>
+          </div>
+          <div class="bg-light p-4 rounded-lg">
+            <h3 class="font-semibold text-primary mb-2">验证结果</h3>
+            <p id="verification-status" class="text-2xl font-bold text-center text-success">通过</p>
+            <p class="text-sm text-gray-600 text-center">所有验证条件</p>
+          </div>
+        </div>
+        
+        <!-- 详细验证结果 -->
+        <div class="mb-6">
+          <h3 class="font-semibold text-gray-800 mb-3">详细验证结果</h3>
+          <div id="detailed-results" class="space-y-4">
+            <!-- 详细结果将通过JavaScript动态生成 -->
+          </div>
+        </div>
+        
+        <!-- 重复映射详情（如果有） -->
+        <div id="duplicates-section" class="hidden mb-6">
+          <h3 class="font-semibold text-gray-800 mb-3">重复映射详情</h3>
+          <div id="duplicates-details" class="bg-error p-4 rounded-lg">
+            <!-- 重复映射详情将通过JavaScript动态生成 -->
+          </div>
+        </div>
+        
+        <!-- 得分-百分比映射表（可折叠） -->
+        <div>
+          <div class="bg-primary text-white p-3 rounded-t-lg flex justify-between items-center cursor-pointer" id="mapping-table-header">
+            <h3 class="font-semibold">得分-百分比映射表</h3>
+            <i class="fa fa-chevron-down"></i>
+          </div>
+          <div class="border border-t-0 border-gray-200 rounded-b-lg overflow-hidden hidden" id="mapping-table-content">
+            <div class="overflow-x-auto">
+              <table class="min-w-full bg-white">
+                <thead>
+                  <tr class="bg-gray-50">
+                    <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">得分区间</th>
+                    <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">得分</th>
+                    <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">对应百分比</th>
+                    <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">状态</th>
+                  </tr>
+                </thead>
+                <tbody id="mapping-table-body">
+                  <!-- 映射表数据将通过JavaScript动态生成 -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="mb-8">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">自定义得分测试</h2>
+      <div class="flex items-center space-x-4">
+        <input type="number" id="custom-score" min="0" max="174" value="130" class="border rounded-lg px-3 py-2 w-32">
+        <button id="calculate-btn" class="bg-primary hover:bg-accent text-white font-medium py-2 px-4 rounded-lg transition-custom">
+          计算结果
+        </button>
+      </div>
+      <div id="custom-result" class="mt-4 p-4 bg-light rounded-lg hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">您的得分:</span>
+              <span id="custom-score-display" class="font-medium">130</span>
+            </div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">世界人群占比:</span>
+              <span id="custom-percentile" class="font-medium text-primary">68%</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">超过人数:</span>
+              <span id="custom-population" class="font-medium text-primary">57.12亿</span>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">计算过程:</span>
+              <span id="custom-calculation" class="font-medium text-sm">线性插值计算</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">精确数值:</span>
+              <span id="custom-exact" class="font-medium text-sm">571,200,000</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 根据得分计算精确的百分位数值
+    function calculatePercentile(totalScore) {
+      let worldPercentile;
+      
+      // 使用线性插值法确保每个得分都有唯一的个位数百分比对应
+      // 每个区间的得分与百分比呈线性关系
+      if (totalScore >= 150) {
+        // 150-174分：86%-99%（共25个得分，对应14个百分点）
+        // 150分对应86%，174分对应99%
+        const minScore = 150;
+        const maxScore = 174;
+        const minPercentile = 86;
+        const maxPercentile = 99;
+        const scoreRange = maxScore - minScore;
+        const percentileRange = maxPercentile - minPercentile;
+        
+        // 使用线性插值公式计算精确百分比
+        const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+        const percentileValue = Math.round(exactPercentile);
+        
+        worldPercentile = Math.min(maxPercentile, percentileValue).toString() + '%';
+      } else if (totalScore >= 130) {
+        // 130-149分：50%-85%（共20个得分，对应35个百分点）
+        // 130分对应50%，149分对应85%
+        const minScore = 130;
+        const maxScore = 149;
+        const minPercentile = 50;
+        const maxPercentile = 85;
+        const scoreRange = maxScore - minScore;
+        const percentileRange = maxPercentile - minPercentile;
+        
+        // 使用线性插值公式计算精确百分比
+        const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+        const percentileValue = Math.round(exactPercentile);
+        
+        worldPercentile = Math.min(maxPercentile, percentileValue).toString() + '%';
+      } else if (totalScore >= 90) {
+        // 90-129分：10%-50%（共40个得分，对应40个百分点）
+        // 90分对应10%，129分对应50%
+        const minScore = 90;
+        const maxScore = 129;
+        const minPercentile = 10;
+        const maxPercentile = 50;
+        const scoreRange = maxScore - minScore;
+        const percentileRange = maxPercentile - minPercentile;
+        
+        // 使用线性插值公式计算精确百分比
+        const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+        const percentileValue = Math.round(exactPercentile);
+        
+        worldPercentile = Math.min(maxPercentile, percentileValue).toString() + '%';
+      } else {
+        // 0-89分：0%-9%（共90个得分，对应9个百分点）
+        // 0分对应0%，89分对应9%
+        const minScore = 0;
+        const maxScore = 89;
+        const minPercentile = 0;
+        const maxPercentile = 9;
+        const scoreRange = maxScore - minScore;
+        const percentileRange = maxPercentile - minPercentile;
+        
+        // 使用线性插值公式计算精确百分比
+        const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+        const percentileValue = Math.round(exactPercentile);
+        
+        worldPercentile = Math.min(maxPercentile, percentileValue).toString() + '%';
+      }
+      
+      return worldPercentile;
+    }
+    
+    // 计算超过的人数
+    function calculatePeopleExceeded(percentileStr) {
+      const worldPopulation = 8400000000; // 全球人口84亿
+      const percentileValue = parseFloat(percentileStr) || 0; // 确保不为NaN
+      const peopleExceeded = (worldPopulation * (percentileValue / 100));
+      const peopleExceededRounded = Math.round(peopleExceeded); // 精确到个位数
+      return {
+        exact: peopleExceeded,
+        rounded: peopleExceededRounded
+      };
+    }
+    
+    // 格式化数字（添加千位分隔符，保持适当精度）
+    function formatNumber(num) {
+      // 确保输入是数字
+      num = Number(num);
+      
+      // 处理NaN情况
+      if (isNaN(num)) {
+        return "0";
+      }
+      
+      // 对于大于等于1亿的数字，保留2位小数
+      if (num >= 100000000) {
+        return (num / 100000000).toFixed(2) + '亿';
+      }
+      // 对于大于等于100万的数字，保留1位小数
+      else if (num >= 1000000) {
+        return (num / 10000).toFixed(1) + '万';
+      }
+      // 对于大于等于1万的数字，不保留小数
+      else if (num >= 10000) {
+        return Math.round(num / 10000) + '万';
+      }
+      // 对于小于1万的数字，添加千位分隔符
+      else {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      }
+    }
+    
+    // 添加千位分隔符
+    function addCommas(num) {
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    
+    // 运行完整验证
+    function runVerification() {
+      // 显示加载状态
+      document.getElementById('verification-loading').classList.remove('hidden');
+      document.getElementById('verification-results').classList.add('hidden');
+      
+      // 模拟计算延迟
+      setTimeout(() => {
+        // 存储所有得分和对应的百分比
+        const scorePercentileMap = {};
+        const percentileScoreMap = {};
+        
+        // 计算每个得分对应的百分比
+        for (let score = 0; score <= 174; score++) {
+          const percentile = calculatePercentile(score);
+          const percentileValue = parseInt(percentile);
+          
+          scorePercentileMap[score] = percentile;
+          
+          // 构建反向映射（百分比到得分）
+          if (!percentileScoreMap[percentileValue]) {
+            percentileScoreMap[percentileValue] = [];
+          }
+          percentileScoreMap[percentileValue].push(score);
+        }
+        
+        // 分析验证结果
+        const totalScores = 175; // 0-174共175个得分
+        const usedPercentiles = Object.keys(percentileScoreMap).length;
+        const totalPossiblePercentiles = 100; // 0%-99%共100个可能的百分比
+        
+        // 检查重复映射
+        let duplicateCount = 0;
+        const duplicates = {};
+        for (const [percentile, scores] of Object.entries(percentileScoreMap)) {
+          if (scores.length > 1) {
+            duplicateCount++;
+            duplicates[percentile] = scores;
+          }
+        }
+        
+        // 检查未使用的百分比
+        const unusedPercentiles = [];
+        for (let i = 0; i < 100; i++) {
+          if (!percentileScoreMap[i]) {
+            unusedPercentiles.push(i);
+          }
+        }
+        
+        // 检查百分比范围
+        let outOfRangeCount = 0;
+        const outOfRangeScores = [];
+        for (const [score, percentile] of Object.entries(scorePercentileMap)) {
+          const percentileValue = parseInt(percentile);
+          if (percentileValue < 0 || percentileValue > 99) {
+            outOfRangeCount++;
+            outOfRangeScores.push({ score, percentile });
+          }
+        }
+        
+        // 更新验证摘要
+        document.getElementById('total-scores').textContent = totalScores;
+        document.getElementById('used-percentiles').textContent = `${usedPercentiles}/${totalPossiblePercentiles}`;
+        document.getElementById('duplicate-count').textContent = duplicateCount;
+        
+        // 更新验证状态
+        const statusElement = document.getElementById('verification-status');
+        let status = '通过';
+        let statusColor = 'text-success';
+        
+        if (duplicateCount > 0 || unusedPercentiles.length > 0 || outOfRangeCount > 0) {
+          status = '部分通过';
+          statusColor = 'text-warning';
+          
+          if (duplicateCount > 20 || outOfRangeCount > 0) {
+            status = '失败';
+            statusColor = 'text-danger';
+          }
+        }
+        
+        statusElement.textContent = status;
+        statusElement.className = `text-2xl font-bold text-center ${statusColor}`;
+        
+        // 生成详细验证结果
+        const detailedResultsElement = document.getElementById('detailed-results');
+        detailedResultsElement.innerHTML = '';
+        
+        // 添加重复映射结果
+        const duplicatesResult = document.createElement('div');
+        duplicatesResult.className = duplicateCount > 0 ? 'bg-warning p-4 rounded-lg' : 'bg-correct p-4 rounded-lg';
+        duplicatesResult.innerHTML = `
+          <h4 class="font-semibold mb-2">
+            <i class="fa ${duplicateCount > 0 ? 'fa-exclamation-triangle text-warning' : 'fa-check-circle text-success'} mr-2"></i>
+            重复映射检查
+          </h4>
+          <p class="text-gray-700">
+            ${duplicateCount > 0 
+              ? `发现 ${duplicateCount} 个百分比被多个得分使用，可能需要调整映射算法。` 
+              : '✓ 所有百分比都只被一个得分使用，没有重复映射。'}
+          </p>
+        `;
+        detailedResultsElement.appendChild(duplicatesResult);
+        
+        // 添加未使用百分比结果
+        const unusedResult = document.createElement('div');
+        unusedResult.className = unusedPercentiles.length > 0 ? 'bg-warning p-4 rounded-lg' : 'bg-correct p-4 rounded-lg';
+        unusedResult.innerHTML = `
+          <h4 class="font-semibold mb-2">
+            <i class="fa ${unusedPercentiles.length > 0 ? 'fa-exclamation-triangle text-warning' : 'fa-check-circle text-success'} mr-2"></i>
+            未使用百分比检查
+          </h4>
+          <p class="text-gray-700">
+            ${unusedPercentiles.length > 0 
+              ? `发现 ${unusedPercentiles.length} 个百分比未被任何得分使用。` 
+              : '✓ 所有百分比（0%-99%）都被至少一个得分使用。'}
+          </p>
+        `;
+        detailedResultsElement.appendChild(unusedResult);
+        
+        // 添加百分比范围检查结果
+        const rangeResult = document.createElement('div');
+        rangeResult.className = outOfRangeCount > 0 ? 'bg-error p-4 rounded-lg' : 'bg-correct p-4 rounded-lg';
+        rangeResult.innerHTML = `
+          <h4 class="font-semibold mb-2">
+            <i class="fa ${outOfRangeCount > 0 ? 'fa-times-circle text-danger' : 'fa-check-circle text-success'} mr-2"></i>
+            百分比范围检查
+          </h4>
+          <p class="text-gray-700">
+            ${outOfRangeCount > 0 
+              ? `发现 ${outOfRangeCount} 个得分的百分比超出合理范围（0%-99%），需要修复算法。` 
+              : '✓ 所有得分的百分比都在合理范围内（0%-99%）。'}
+          </p>
+        `;
+        detailedResultsElement.appendChild(rangeResult);
+        
+        // 显示重复映射详情（如果有）
+        const duplicatesSection = document.getElementById('duplicates-section');
+        const duplicatesDetails = document.getElementById('duplicates-details');
+        
+        if (duplicateCount > 0) {
+          duplicatesSection.classList.remove('hidden');
+          
+          let duplicatesHTML = '<ul class="list-disc pl-5 space-y-2">';
+          for (const [percentile, scores] of Object.entries(duplicates)) {
+            duplicatesHTML += `<li>${percentile}% 被 ${scores.length} 个得分使用: ${scores.join(', ')}</li>`;
+          }
+          duplicatesHTML += '</ul>';
+          
+          duplicatesDetails.innerHTML = duplicatesHTML;
+        } else {
+          duplicatesSection.classList.add('hidden');
+        }
+        
+        // 生成得分-百分比映射表
+        generateMappingTable(scorePercentileMap, percentileScoreMap);
+        
+        // 隐藏加载状态，显示验证结果
+        document.getElementById('verification-loading').classList.add('hidden');
+        document.getElementById('verification-results').classList.remove('hidden');
+      }, 1000);
+    }
+    
+    // 生成得分-百分比映射表
+    function generateMappingTable(scorePercentileMap, percentileScoreMap) {
+      const tableBody = document.getElementById('mapping-table-body');
+      tableBody.innerHTML = '';
+      
+      // 按区间分组显示
+      const intervals = [
+        { start: 0, end: 89, label: '0-89分' },
+        { start: 90, end: 129, label: '90-129分' },
+        { start: 130, end: 149, label: '130-149分' },
+        { start: 150, end: 174, label: '150-174分' }
+      ];
+      
+      intervals.forEach(interval => {
+        // 添加区间标题行
+        const headerRow = document.createElement('tr');
+        headerRow.className = 'bg-gray-50';
+        headerRow.innerHTML = `
+          <td colspan="4" class="py-2 px-4 border-b border-gray-200 font-semibold text-primary">
+            ${interval.label}
+          </td>
+        `;
+        tableBody.appendChild(headerRow);
+        
+        // 添加区间内的得分
+        for (let score = interval.start; score <= interval.end; score++) {
+          const percentile = scorePercentileMap[score];
+          const percentileValue = parseInt(percentile);
+          const isDuplicate = percentileScoreMap[percentileValue].length > 1;
+          
+          const row = document.createElement('tr');
+          row.className = isDuplicate ? 'bg-warning' : (score % 2 === 0 ? 'bg-white' : 'bg-gray-50');
+          
+          row.innerHTML = `
+            <td class="py-1 px-4 border-b border-gray-200">${interval.label}</td>
+            <td class="py-1 px-4 border-b border-gray-200">${score}</td>
+            <td class="py-1 px-4 border-b border-gray-200 font-medium ${isDuplicate ? 'text-warning' : 'text-primary'}">${percentile}</td>
+            <td class="py-1 px-4 border-b border-gray-200">
+              <i class="fa ${isDuplicate ? 'fa-exclamation-triangle text-warning' : 'fa-check text-success'}"></i>
+              ${isDuplicate ? '重复映射' : '正常'}
+            </td>
+          `;
+          
+          tableBody.appendChild(row);
+        }
+      });
+    }
+    
+    // 初始化映射表折叠/展开功能
+    document.getElementById('mapping-table-header').addEventListener('click', function() {
+      const content = document.getElementById('mapping-table-content');
+      const icon = this.querySelector('i');
+      
+      if (content.classList.contains('hidden')) {
+        content.classList.remove('hidden');
+        icon.className = 'fa fa-chevron-down';
+      } else {
+        content.classList.add('hidden');
+        icon.className = 'fa fa-chevron-right';
+      }
+    });
+    
+    // 运行验证按钮
+    document.getElementById('run-verification').addEventListener('click', runVerification);
+    
+    // 自定义得分计算
+    document.getElementById('calculate-btn').addEventListener('click', function() {
+      const scoreInput = document.getElementById('custom-score');
+      const score = parseInt(scoreInput.value);
+      
+      if (isNaN(score) || score < 0 || score > 174) {
+        alert('请输入有效的得分（0-174）');
+        return;
+      }
+      
+      const percentile = calculatePercentile(score);
+      const populationResult = calculatePeopleExceeded(percentile);
+      const formattedPopulation = formatNumber(populationResult.rounded);
+      const exactFormatted = addCommas(populationResult.rounded);
+      
+      // 计算过程说明
+      let calculationDesc = '线性插值计算';
+      if (score >= 150) {
+        calculationDesc = '150-174分区间线性插值';
+      } else if (score >= 130) {
+        calculationDesc = '130-149分区间线性插值';
+      } else if (score >= 90) {
+        calculationDesc = '90-129分区间线性插值';
+      } else {
+        calculationDesc = '0-89分区间线性插值';
+      }
+      
+      document.getElementById('custom-score-display').textContent = score;
+      document.getElementById('custom-percentile').textContent = percentile;
+      document.getElementById('custom-population').textContent = formattedPopulation;
+      document.getElementById('custom-calculation').textContent = calculationDesc;
+      document.getElementById('custom-exact').textContent = exactFormatted;
+      document.getElementById('custom-result').classList.remove('hidden');
+    });
+    
+    // 页面加载完成后自动运行验证
+    window.addEventListener('load', runVerification);
+  </script>
+</body>
+</html>

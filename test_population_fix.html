@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EQ情商测评 - 人口统计修复测试</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#6C2BD9',
+            accent: '#8A4FFF',
+            light: '#F8F4FF',
+            dark: '#333333',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .transition-custom {
+        transition: all 0.3s ease;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans p-8">
+  <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-lg p-6">
+    <h1 class="text-2xl font-bold text-primary mb-6 text-center">人口统计计算修复测试</h1>
+    
+    <div class="space-y-6">
+      <!-- 测试用例 1 -->
+      <div class="border-b border-gray-200 pb-4">
+        <h2 class="text-lg font-semibold text-gray-800 mb-2">测试用例 1: 85% 百分位</h2>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">全球人口:</span>
+          <span class="font-medium">84亿</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">百分位:</span>
+          <span class="font-medium">85%</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">计算结果:</span>
+          <span id="result-1" class="font-medium text-primary">计算中...</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-600">预期结果:</span>
+          <span class="font-medium">71.4亿</span>
+        </div>
+      </div>
+      
+      <!-- 测试用例 2 -->
+      <div class="border-b border-gray-200 pb-4">
+        <h2 class="text-lg font-semibold text-gray-800 mb-2">测试用例 2: 50% 百分位</h2>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">全球人口:</span>
+          <span class="font-medium">84亿</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">百分位:</span>
+          <span class="font-medium">50%</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">计算结果:</span>
+          <span id="result-2" class="font-medium text-primary">计算中...</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-600">预期结果:</span>
+          <span class="font-medium">42亿</span>
+        </div>
+      </div>
+      
+      <!-- 测试用例 3 -->
+      <div class="border-b border-gray-200 pb-4">
+        <h2 class="text-lg font-semibold text-gray-800 mb-2">测试用例 3: 10% 百分位</h2>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">全球人口:</span>
+          <span class="font-medium">84亿</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">百分位:</span>
+          <span class="font-medium">10%</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">计算结果:</span>
+          <span id="result-3" class="font-medium text-primary">计算中...</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-600">预期结果:</span>
+          <span class="font-medium">8.4亿</span>
+        </div>
+      </div>
+      
+      <!-- 测试用例 4 -->
+      <div class="border-b border-gray-200 pb-4">
+        <h2 class="text-lg font-semibold text-gray-800 mb-2">测试用例 4: NaN 处理</h2>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">全球人口:</span>
+          <span class="font-medium">84亿</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">百分位:</span>
+          <span class="font-medium">无效值 (NaN)</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">计算结果:</span>
+          <span id="result-4" class="font-medium text-primary">计算中...</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-600">预期结果:</span>
+          <span class="font-medium">0</span>
+        </div>
+      </div>
+      
+      <!-- 测试用例 5 -->
+      <div>
+        <h2 class="text-lg font-semibold text-gray-800 mb-2">测试用例 5: 精确到百位数</h2>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">全球人口:</span>
+          <span class="font-medium">84亿</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">百分位:</span>
+          <span class="font-medium">76.234%</span>
+        </div>
+        <div class="flex justify-between mb-2">
+          <span class="text-gray-600">计算结果:</span>
+          <span id="result-5" class="font-medium text-primary">计算中...</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-600">预期结果:</span>
+          <span class="font-medium">64.04亿 (精确到百位数)</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="mt-8 p-4 bg-light rounded-lg">
+      <h3 class="font-semibold text-primary mb-2">测试结果总结</h3>
+      <p id="test-summary" class="text-gray-700">运行测试中...</p>
+    </div>
+  </div>
+
+  <script>
+    // 格式化数字（添加千位分隔符）
+    function formatNumber(num) {
+      if (num >= 1000000000) {
+        return (num / 1000000000).toFixed(2) + '亿';
+      } else if (num >= 10000) {
+        return (num / 10000).toFixed(2) + '万';
+      } else {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      }
+    }
+    
+    // 计算超过的人数
+    function calculatePeopleExceeded(percentileStr) {
+      const worldPopulation = 8400000000; // 全球人口84亿
+      const percentileValue = parseFloat(percentileStr) || 0; // 确保不为NaN
+      const peopleExceeded = (worldPopulation * (percentileValue / 100));
+      const peopleExceededRounded = Math.round(peopleExceeded / 100) * 100; // 精确到百位数
+      return peopleExceededRounded;
+    }
+    
+    // 运行测试
+    function runTests() {
+      // 测试用例 1
+      const result1 = calculatePeopleExceeded('85%');
+      document.getElementById('result-1').textContent = formatNumber(result1);
+      
+      // 测试用例 2
+      const result2 = calculatePeopleExceeded('50%');
+      document.getElementById('result-2').textContent = formatNumber(result2);
+      
+      // 测试用例 3
+      const result3 = calculatePeopleExceeded('10%');
+      document.getElementById('result-3').textContent = formatNumber(result3);
+      
+      // 测试用例 4
+      const result4 = calculatePeopleExceeded('invalid');
+      document.getElementById('result-4').textContent = formatNumber(result4);
+      
+      // 测试用例 5
+      const result5 = calculatePeopleExceeded('76.234%');
+      document.getElementById('result-5').textContent = formatNumber(result5);
+      
+      // 检查测试结果
+      const allPassed = result1 === 7140000000 && 
+                       result2 === 4200000000 && 
+                       result3 === 840000000 && 
+                       result4 === 0 && 
+                       result5 === 6404000000;
+      
+      // 更新测试总结
+      const summaryElement = document.getElementById('test-summary');
+      if (allPassed) {
+        summaryElement.innerHTML = '<span class="text-green-600 font-medium">✓ 所有测试用例通过！</span><br>人口统计计算已正确修复，使用84亿全球人口，精确到百位数，且能正确处理NaN值。';
+      } else {
+        summaryElement.innerHTML = '<span class="text-red-600 font-medium">✗ 部分测试用例失败，请检查代码。</span>';
+      }
+    }
+    
+    // 页面加载完成后运行测试
+    window.addEventListener('load', runTests);
+  </script>
+</body>
+</html>

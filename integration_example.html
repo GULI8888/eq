@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EQ测评移动端修复集成示例</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #6c2bd9;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        h2 {
+            color: #6c2bd9;
+            margin: 30px 0 15px 0;
+            font-size: 22px;
+            border-bottom: 2px solid #eaeaea;
+            padding-bottom: 10px;
+        }
+        
+        h3 {
+            color: #555;
+            margin: 20px 0 10px 0;
+            font-size: 18px;
+        }
+        
+        .integration-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border-left: 4px solid #6c2bd9;
+        }
+        
+        .code-block {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+        }
+        
+        .code-block code {
+            color: #abb2bf;
+        }
+        
+        .code-comment {
+            color: #98c379;
+        }
+        
+        .code-tag {
+            color: #e06c75;
+        }
+        
+        .code-attr {
+            color: #d19a66;
+        }
+        
+        .code-value {
+            color: #56b6c2;
+        }
+        
+        .demo-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #e8f4fd;
+            border-radius: 8px;
+        }
+        
+        .demo-result {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-label {
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .result-value {
+            font-weight: bold;
+            color: #6c2bd9;
+            font-size: 18px;
+        }
+        
+        button {
+            background: #6c2bd9;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            background: #5a24b0;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        
+        .note {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            border-left: 4px solid #ffeaa7;
+        }
+        
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            border-left: 4px solid #c3e6cb;
+        }
+        
+        .steps {
+            margin: 20px 0;
+            padding-left: 25px;
+        }
+        
+        .steps li {
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            h2 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>EQ测评移动端修复集成示例</h1>
+        
+        <div class="integration-section">
+            <h2>1. 简单集成方法</h2>
+            <p>在您的主HTML文件中添加以下脚本引用，修复将自动应用：</p>
+            <div class="code-block">
+<pre><span class="code-comment"><!-- 在页面底部，</body>标签前添加 --></span>
+<span class="code-tag"><script </span><span class="code-attr">src</span><span class="code-value">="mobile_fix.js"</span><span class="code-tag">></script></pre>
+            </div>
+            <div class="note">
+                <p>⚠️ 确保脚本路径正确，相对于您的HTML文件位置。</p>
+            </div>
+        </div>
+        
+        <div class="integration-section">
+            <h2>2. 手动控制方法</h2>
+            <p>如果您需要更精确的控制，可以手动调用修复函数：</p>
+            <div class="code-block">
+<pre><span class="code-comment">// 1. 首先引入修复脚本</span>
+<span class="code-tag"><script </span><span class="code-attr">src</span><span class="code-value">="mobile_fix.js"</span><span class="code-tag">></script>
+
+<span class="code-comment">// 2. 然后在适当的时机手动调用修复函数</span>
+<span class="code-tag"><script></span>
+    <span class="code-comment">// 确保DOM加载完成</span>
+    document.addEventListener('DOMContentLoaded', function() {
+        <span class="code-comment">// 获取用户的EQ总分</span>
+        const userScore = 120; <span class="code-comment">// 实际应用中替换为真实的用户总分</span>
+        
+        <span class="code-comment">// 手动应用修复
+        // 此函数会计算并更新页面上所有相关元素</span>
+        window.mobileFix.updateDisplayElements(userScore);
+        
+        <span class="code-comment">// 可选：仅在需要时应用
+        // window.mobileFix.applyFix(); // 自动检测设备并应用修复
+    });
+<span class="code-tag"></script></span></pre>
+            </div>
+        </div>
+        <
+        <div class="demo-section">
+            <h2>3. 实时演示</h2>
+            <p>下面是一个模拟的EQ测评结果页面，展示了修复前后的效果：</p>
+            
+            <div class="input-group">
+                <label for="demo-score">输入EQ总分：</label>
+                <input type="number" id="demo-score" value="120" min="0" max="174">
+                <button id="apply-fix-btn">应用修复</button>
+            </div>
+            
+            <div class="demo-result">
+                <h3>模拟EQ测评结果页面</h3>
+                <div class="result-item">
+                    <span class="result-label">EQ总分：</span>
+                    <span class="result-value" id="demo-total-score">120</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">世界人群占比：</span>
+                    <span class="result-value" id="worldPercentile">等待修复...</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">大约超过世界人群：</span>
+                    <span class="result-value" id="peopleExceeded">等待修复...</span>
+                </div>
+            </div>
+        </div>
+        <
+        <div class="integration-section">
+            <h2>4. 集成步骤总结</h2>
+            <ol class="steps">
+                <li>将 <code>mobile_fix.js</code> 文件复制到您的项目目录中</li>
+                <li>在您的主HTML文件中添加脚本引用（推荐放在 <code></body></code> 标签前）</li>
+                <li>或者使用手动调用方法进行更精确的控制</li>
+                <li>在移动设备上测试，确保显示正确</li>
+            </ol>
+        </div>
+        <
+        <div class="integration-section">
+            <h2>5. 高级选项</h2>
+            <h3>5.1 自定义映射数据</h3>
+            <p>如果需要自定义计算映射数据，可以修改 <code>mobile_fix.js</code> 中的 <code>MOBILE_FIX_MAPPING_DATA</code> 常量。</p>
+            
+            <h3>5.2 调试模式</h3>
+            <p>修复脚本默认会在浏览器控制台输出调试信息，帮助您排查问题。您可以通过以下方式获取详细信息：</p>
+            <div class="code-block">
+<pre><span class="code-comment">// 在浏览器控制台中输入以下命令查看详细信息</span>
+console.log(window.mobileFix);
+
+<span class="code-comment">// 测试特定分数的计算结果</span>
+const testResult = window.mobileFix.calculateResults(120);
+console.log('测试结果:', testResult);
+
+<span class="code-comment">// 测试格式化函数</span>
+console.log('格式化百分比:', window.mobileFix.formatPercentile(70.5));
+console.log('格式化数字:', window.mobileFix.formatNumber(5950000000));</pre>
+            </div>
+        </div>
+        <
+        <div class="success-message">
+            <h3>修复完成后检查清单</h3>
+            <ul class="steps">
+                <li>✅ 移动端设备上世界人群占比百分比显示正确（精确到0.001%）</li>
+                <li>✅ 超越人数显示为正确的亿为单位的格式（X.XX亿）</li>
+                <li>✅ 不同移动设备上显示结果一致</li>
+                <li>✅ 页面加载完成后自动应用修复，无需用户操作</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="mobile_fix.js"></script>
+    <script>
+        // 演示页面的交互逻辑
+        document.addEventListener('DOMContentLoaded', function() {
+            // 更新总分显示
+            const scoreInput = document.getElementById('demo-score');
+            const totalScoreDisplay = document.getElementById('demo-total-score');
+            
+            scoreInput.addEventListener('input', function() {
+                totalScoreDisplay.textContent = this.value;
+            });
+            
+            // 应用修复按钮
+            const applyFixBtn = document.getElementById('apply-fix-btn');
+            applyFixBtn.addEventListener('click', function() {
+                const score = scoreInput.value;
+                
+                // 手动调用修复函数
+                const result = window.mobileFix.updateDisplayElements(score);
+                
+                // 显示成功消息
+                if (result.success) {
+                    console.log('修复应用成功:', result);
+                } else {
+                    console.error('修复应用失败:', result.error);
+                }
+            });
+            
+            // 初始化时应用默认修复
+            window.mobileFix.updateDisplayElements(120);
+        });
+    </script>
+</body>
+</html>

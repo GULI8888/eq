@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>精确百分比计算测试</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        .test-form {
+            margin-bottom: 30px;
+        }
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            background-color: #e8f4f8;
+            padding: 20px;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+        .result-item {
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        .highlight {
+            font-weight: bold;
+            color: #e74c3c;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 30px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .validation {
+            margin-top: 40px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>精确百分比计算测试</h1>
+        
+        <div class="test-form">
+            <label for="score-input">输入情商得分（0-174）：</label>
+            <input type="number" id="score-input" min="0" max="174" value="100">
+            <button id="calculate-btn">计算百分比和超越人数</button>
+        </div>
+        
+        <div class="result" id="result-display">
+            <h2>计算结果：</h2>
+            <div class="result-item">情商得分：<span class="highlight" id="display-score">100</span></div>
+            <div class="result-item">超越全球人口百分比：<span class="highlight" id="display-percentile">48.800%</span></div>
+            <div class="result-item">超越大约人数：<span class="highlight" id="display-people">41.00亿</span></div>
+        </div>
+        
+        <div class="validation">
+            <h2>验证关键点（参考数据）：</h2>
+            <table>
+                <tr>
+                    <th>得分</th>
+                    <th>应超越百分比</th>
+                    <th>应超越人数（亿）</th>
+                </tr>
+                <tr>
+                    <td>55</td>
+                    <td>2.3%</td>
+                    <td>1.93</td>
+                </tr>
+                <tr>
+                    <td>60</td>
+                    <td>3.6%</td>
+                    <td>3.02</td>
+                </tr>
+                <tr>
+                    <td>75</td>
+                    <td>11.5%</td>
+                    <td>9.66</td>
+                </tr>
+                <tr>
+                    <td>100</td>
+                    <td>48.8%</td>
+                    <td>41.0</td>
+                </tr>
+                <tr>
+                    <td>130</td>
+                    <td>90.5%</td>
+                    <td>76.0</td>
+                </tr>
+                <tr>
+                    <td>150</td>
+                    <td>99.29%</td>
+                    <td>83.4</td>
+                </tr>
+                <tr>
+                    <td>174</td>
+                    <td>99.99%</td>
+                    <td>83.99</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        // 提取计算逻辑用于测试
+        function calculatePrecisePercentile(score) {
+            // 获取精确映射数据
+            const mapping = assessmentData.resultAnalysis.precisePercentileMapping;
+            
+            let percentileValue = 0;
+            let peopleExceededValue = 0;
+            
+            // 查找当前得分对应的百分比和超越人数
+            for (let i = 0; i < mapping.length - 1; i++) {
+                const currentRange = mapping[i];
+                const nextRange = mapping[i + 1];
+                
+                // 找到当前得分所在的区间
+                if (score >= currentRange.minScore) {
+                    percentileValue = currentRange.percentile;
+                    peopleExceededValue = currentRange.peopleExceeded;
+                    break;
+                } else if (score >= nextRange.minScore && score < currentRange.minScore) {
+                    // 对于两个映射点之间的分数，使用线性插值
+                    const scoreRange = currentRange.minScore - nextRange.minScore;
+                    const percentileRange = currentRange.percentile - nextRange.percentile;
+                    const peopleExceededRange = currentRange.peopleExceeded - nextRange.peopleExceeded;
+                    
+                    const scorePosition = score - nextRange.minScore;
+                    const percentilePosition = (scorePosition / scoreRange) * percentileRange;
+                    const peopleExceededPosition = (scorePosition / scoreRange) * peopleExceededRange;
+                    
+                    percentileValue = nextRange.percentile + percentilePosition;
+                    peopleExceededValue = nextRange.peopleExceeded + peopleExceededPosition;
+                    break;
+                }
+            }
+            
+            // 确保精确到0.001%
+            percentileValue = parseFloat(percentileValue.toFixed(3));
+            
+            return {
+                percentile: percentileValue,
+                peopleExceeded: peopleExceededValue
+            };
+        }
+        
+        // 格式化人数显示
+        function formatPeopleCount(people) {
+            if (people >= 100) {
+                return people.toFixed(2) + '亿';
+            } else if (people >= 10) {
+                return people.toFixed(1) + '亿';
+            } else {
+                return people.toFixed(2) + '亿';
+            }
+        }
+        
+        // 事件监听
+        document.getElementById('calculate-btn').addEventListener('click', function() {
+            const scoreInput = document.getElementById('score-input');
+            let score = parseInt(scoreInput.value);
+            
+            // 验证输入
+            if (isNaN(score) || score < 0 || score > 174) {
+                alert('请输入有效的情商得分（0-174）');
+                return;
+            }
+            
+            // 计算结果
+            const result = calculatePrecisePercentile(score);
+            
+            // 显示结果
+            document.getElementById('display-score').textContent = score;
+            document.getElementById('display-percentile').textContent = result.percentile.toFixed(3) + '%';
+            document.getElementById('display-people').textContent = formatPeopleCount(result.peopleExceeded);
+        });
+        
+        // 初始计算
+        window.addEventListener('DOMContentLoaded', function() {
+            const initialScore = 100;
+            const result = calculatePrecisePercentile(initialScore);
+            document.getElementById('display-score').textContent = initialScore;
+            document.getElementById('display-percentile').textContent = result.percentile.toFixed(3) + '%';
+            document.getElementById('display-people').textContent = formatPeopleCount(result.peopleExceeded);
+        });
+    </script>
+</body>
+</html>

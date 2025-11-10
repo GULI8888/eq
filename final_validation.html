@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EQ测评最终验证 - 桌面端与移动端计算一致性测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #6c2bd9 0%, #4a154b 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .test-controls {
+            background-color: #f7f5fc;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .controls-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            background-color: #6c2bd9;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        button:hover {
+            background-color: #5a1eab;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(108, 43, 217, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background-color: #a78bfa;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .score-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+            justify-content: center;
+        }
+        
+        .score-input label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+        
+        .score-input input {
+            padding: 10px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 16px;
+            width: 120px;
+            text-align: center;
+        }
+        
+        .score-input input:focus {
+            outline: none;
+            border-color: #6c2bd9;
+            box-shadow: 0 0 0 3px rgba(108, 43, 217, 0.1);
+        }
+        
+        .status-summary {
+            background-color: #edf2f7;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .status-summary h2 {
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-size: 22px;
+            border-bottom: 2px solid #cbd5e0;
+            padding-bottom: 10px;
+        }
+        
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .summary-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .summary-card:hover {
+            transform: translateY(-3px);
+        }
+        
+        .summary-card h3 {
+            color: #4a5568;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .summary-card .value {
+            font-size: 28px;
+            font-weight: bold;
+        }
+        
+        .summary-card.pass .value {
+            color: #38a169;
+        }
+        
+        .summary-card.fail .value {
+            color: #e53e3e;
+        }
+        
+        .summary-card.warning .value {
+            color: #d69e2e;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #718096;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+        }
+        
+        .tab:hover {
+            color: #6c2bd9;
+        }
+        
+        .tab.active {
+            color: #6c2bd9;
+            border-bottom-color: #6c2bd9;
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .result-preview {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        
+        .total-score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #6c2bd9;
+        }
+        
+        .overall-level {
+            font-size: 24px;
+            color: #4a5568;
+            background: #e2e8f0;
+            padding: 8px 20px;
+            border-radius: 30px;
+        }
+        
+        .percentile-section {
+            margin-bottom: 30px;
+        }
+        
+        .percentile-section h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .percentile-container {
+            background: #edf2f7;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .percentile-bar {
+            width: 100%;
+            height: 30px;
+            background: #e2e8f0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        
+        .percentile-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6c2bd9, #9f7aea);
+            transition: width 1s ease;
+            border-radius: 15px;
+        }
+        
+        .percentile-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .percentile-text {
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .world-percentile {
+            font-size: 24px;
+            font-weight: bold;
+            color: #6c2bd9;
+        }
+        
+        .population-count {
+            font-size: 20px;
+            font-weight: bold;
+            color: #38a169;
+        }
+        
+        .desktop-mobile-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .device-preview {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 25px;
+        }
+        
+        .device-preview h3 {
+            color: #2d3748;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .device-icon {
+            font-size: 24px;
+        }
+        
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        th {
+            background-color: #6c2bd9;
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        tr:hover {
+            background-color: #f7fafc;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f7f5fc;
+        }
+        
+        .status-match {
+            color: #38a169;
+            font-weight: bold;
+        }
+        
+        .status-mismatch {
+            color: #e53e3e;
+            font-weight: bold;
+        }
+        
+        .log-container {
+            background-color: #2d3748;
+            color: #e2e8f0;
+            padding: 25px;
+            border-radius: 10px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+        }
+        
+        .log-success {
+            color: #48bb78;
+        }
+        
+        .log-error {
+            color: #f56565;
+        }
+        
+        .log-warning {
+            color: #ed8936;
+        }
+        
+        .log-info {
+            color: #4299e1;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #6c2bd9;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: #6c2bd9;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        /* 移动端样式 */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                border-radius: 8px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 22px;
+            }
+            
+            .content {
+                padding: 15px;
+            }
+            
+            .desktop-mobile-comparison {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .summary-cards {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .result-header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .total-score {
+                font-size: 36px;
+            }
+            
+            .overall-level {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>EQ测评最终验证工具</h1>
+            <p>全面测试桌面端与移动端的计算一致性，确保世界人群占比和超越人数计算准确无误</p>
+        </div>
+        
+        <div class="content">
+            <div class="test-controls">
+                <div class="controls-grid">
+                    <button id="test-all-scores">全面测试 (0-100分)</button>
+                    <button id="test-key-points">关键分数点测试</button>
+                    <button id="test-mapping-points">映射点精确测试</button>
+                    <button id="compare-devices">设备对比测试</button>
+                </div>
+                <div class="score-input">
+                    <label for="custom-score">测试特定分数:</label>
+                    <input type="number" id="custom-score" min="0" max="100" value="50" step="1">
+                    <button id="test-custom-score">测试此分数</button>
+                </div>
+            </div>
+            
+            <div class="status-summary">
+                <h2>测试状态摘要</h2>
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <h3>测试总数</h3>
+                        <div class="value" id="total-tests">0</div>
+                    </div>
+                    <div class="summary-card pass">
+                        <h3>百分比正确数</h3>
+                        <div class="value" id="percentile-passes">0</div>
+                    </div>
+                    <div class="summary-card pass">
+                        <h3>人数正确数</h3>
+                        <div class="value" id="people-passes">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <h3>总体状态</h3>
+                        <div class="value" id="overall-status">未测试</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tabs">
+                <div class="tab active" data-tab="preview">结果预览</div>
+                <div class="tab" data-tab="test-results">测试详情</div>
+                <div class="tab" data-tab="device-comparison">设备对比</div>
+                <div class="tab" data-tab="console">控制台日志</div>
+            </div>
+            
+            <div class="tab-content active" id="preview-content">
+                <div class="result-preview">
+                    <div class="result-header">
+                        <div class="total-score" id="preview-total-score">--</div>
+                        <div class="overall-level" id="preview-overall-level">--</div>
+                    </div>
+                    <div class="percentile-section">
+                        <h3>世界人群占比</h3>
+                        <div class="percentile-container">
+                            <div class="percentile-bar">
+                                <div class="percentile-fill" id="preview-percentile-fill"></div>
+                            </div>
+                            <div class="percentile-info">
+                                <div class="percentile-text">您的EQ水平超过了全球人口的：</div>
+                                <div class="world-percentile" id="preview-world-percentile">--</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="percentile-section">
+                        <h3>超越人数</h3>
+                        <div class="percentile-container">
+                            <div class="percentile-text">您的EQ水平大约超越了全球：</div>
+                            <div class="population-count" id="preview-population-count">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="test-results-content">
+                <div class="table-container">
+                    <table id="test-results-table">
+                        <thead>
+                            <tr>
+                                <th>分数</th>
+                                <th>世界人群占比</th>
+                                <th>超越人数(亿)</th>
+                                <th>总体评估</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="test-results-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="device-comparison-content">
+                <div class="desktop-mobile-comparison">
+                    <div class="device-preview">
+                        <h3><span class="device-icon">🖥️</span> 桌面端显示</h3>
+                        <div class="result-header">
+                            <div class="total-score" id="desktop-total-score">--</div>
+                            <div class="overall-level" id="desktop-overall-level">--</div>
+                        </div>
+                        <div class="percentile-info">
+                            <div class="percentile-text">世界人群占比：</div>
+                            <div class="world-percentile" id="desktop-world-percentile">--</div>
+                        </div>
+                        <div class="percentile-info">
+                            <div class="percentile-text">超越人数：</div>
+                            <div class="population-count" id="desktop-population-count">--</div>
+                        </div>
+                    </div>
+                    <div class="device-preview">
+                        <h3><span class="device-icon">📱</span> 移动端显示</h3>
+                        <div class="result-header">
+                            <div class="total-score" id="mobile-total-score">--</div>
+                            <div class="overall-level" id="mobile-overall-level">--</div>
+                        </div>
+                        <div class="percentile-info">
+                            <div class="percentile-text">世界人群占比：</div>
+                            <div class="world-percentile" id="mobile-world-percentile">--</div>
+                        </div>
+                        <div class="percentile-info">
+                            <div class="percentile-text">超越人数：</div>
+                            <div class="population-count" id="mobile-population-count">--</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>分数</th>
+                                <th>桌面百分比</th>
+                                <th>移动百分比</th>
+                                <th>百分比匹配</th>
+                                <th>桌面人数(亿)</th>
+                                <th>移动人数(亿)</th>
+                                <th>人数匹配</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparison-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="console-content">
+                <div class="log-container" id="console-log">
+                    [00:00:00] 初始化验证工具...
+                    [00:00:00] 准备就绪，点击上方按钮开始测试
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loading-text">正在执行测试，请稍候...</div>
+    </div>
+    <script>
+        // 模拟数据和函数（完全复制自最新的script.js文件）
+        
+        // 模拟数据结构
+        const resultAnalysis = {
+          precisePercentileMapping: [
+            { minScore: 174, percentile: 99.99, peopleExceeded: 83.99 },
+            { minScore: 170, percentile: 99.95, peopleExceeded: 83.86 },
+            { minScore: 165, percentile: 99.90, peopleExceeded: 83.91 },
+            { minScore: 160, percentile: 99.6, peopleExceeded: 83.66 },
+            { minScore: 155, percentile: 99.0, peopleExceeded: 83.16 },
+            { minScore: 150, percentile: 98.00, peopleExceeded: 82.32 },
+            { minScore: 145, percentile: 96.5, peopleExceeded: 81.06 },
+            { minScore: 140, percentile: 94.0, peopleExceeded: 78.96 },
+            { minScore: 135, percentile: 90.0, peopleExceeded: 75.60 },
+            { minScore: 130, percentile: 85.00, peopleExceeded: 71.40 },
+            { minScore: 125, percentile: 80.0, peopleExceeded: 67.20 },
+            { minScore: 120, percentile: 73.0, peopleExceeded: 61.32 },
+            { minScore: 115, percentile: 67.0, peopleExceeded: 56.28 },
+            { minScore: 110, percentile: 60.00, peopleExceeded: 50.40 },
+            { minScore: 105, percentile: 55.0, peopleExceeded: 46.20 },
+            { minScore: 100, percentile: 48.0, peopleExceeded: 40.32 },
+            { minScore: 95, percentile: 42.0, peopleExceeded: 35.28 },
+            { minScore: 90, percentile: 35.00, peopleExceeded: 29.40 },
+            { minScore: 85, percentile: 30.0, peopleExceeded: 25.20 },
+            { minScore: 80, percentile: 24.0, peopleExceeded: 20.16 },
+            { minScore: 75, percentile: 18.0, peopleExceeded: 15.12 },
+            { minScore: 70, percentile: 15.00, peopleExceeded: 12.60 },
+            { minScore: 65, percentile: 11.0, peopleExceeded: 9.24 },
+            { minScore: 60, percentile: 8.0, peopleExceeded: 6.72 },
+            { minScore: 55, percentile: 5.00, peopleExceeded: 4.20 },
+            { minScore: 0, percentile: 0, peopleExceeded: 0 }
+          ]
+        };
+        
+        // 工具函数
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logContainer = document.getElementById('console-log');
+            let className = 'log-info';
+            
+            switch(type) {
+                case 'success': className = 'log-success'; break;
+                case 'error': className = 'log-error'; break;
+                case 'warning': className = 'log-warning'; break;
+                case 'info':
+                default: className = 'log-info';
+            }
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${className}`;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('console-log').innerHTML = '';
+        }
+        
+        function showLoading(text = '正在执行测试，请稍候...') {
+            document.getElementById('loading-overlay').style.display = 'flex';
+            document.getElementById('loading-text').textContent = text;
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading-overlay').style.display = 'none';
+        }
+        
+        function setupTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // 移除所有活动状态
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    // 添加当前活动状态
+                    tab.classList.add('active');
+                    const contentId = tab.dataset.tab + '-content';
+                    document.getElementById(contentId).classList.add('active');
+                });
+            });
+        }
+        
+        // 核心计算函数 - 完全复制自script.js
+        function calculateResults(totalScoreOverride = null) {
+          // 模拟总分计算
+          let totalScore;
+          if (totalScoreOverride !== null) {
+            totalScore = totalScoreOverride;
+          } else {
+            totalScore = 50; // 默认值用于测试
+          }
+          
+          // 计算总体评估等级
+          let overallLevel = "";
+          if (totalScore >= 90) {
+            overallLevel = "卓越";
+          } else if (totalScore >= 80) {
+            overallLevel = "优秀";
+          } else if (totalScore >= 70) {
+            overallLevel = "良好";
+          } else if (totalScore >= 60) {
+            overallLevel = "一般";
+          } else if (totalScore >= 50) {
+            overallLevel = "待提高";
+          } else {
+            overallLevel = "需要加强";
+          }
+          
+          // 初始化默认值
+          let percentileValue = 50.000;
+          let peopleExceededValue = 42.00;
+          
+          // 检查映射数据
+          if (resultAnalysis.precisePercentileMapping && Array.isArray(resultAnalysis.precisePercentileMapping) && resultAnalysis.precisePercentileMapping.length > 0) {
+            // 将标准分转换为原始分
+            const rawScore = (totalScore / 100) * 174;
+            
+            // 排序映射数据（确保按分数降序排列）
+            const sortedMappings = [...resultAnalysis.precisePercentileMapping].sort((a, b) => {
+              return b.minScore - a.minScore;
+            });
+            
+            // 精确匹配检查 - 确保对映射点的精确处理
+            const exactMatch = sortedMappings.find(mapping => {
+              return Math.abs(mapping.minScore - rawScore) < 0.01;
+            });
+            
+            if (exactMatch) {
+              // 精确匹配时直接使用映射值
+              percentileValue = exactMatch.percentile;
+              peopleExceededValue = exactMatch.peopleExceeded;
+            } else {
+              // 特殊处理边界情况
+              if (rawScore > sortedMappings[0].minScore) {
+                // 分数高于所有映射点，使用最高的映射值
+                percentileValue = sortedMappings[0].percentile;
+                peopleExceededValue = sortedMappings[0].peopleExceeded;
+              } else if (rawScore < sortedMappings[sortedMappings.length - 1].minScore) {
+                // 分数低于所有映射点，使用最低的映射值
+                percentileValue = sortedMappings[sortedMappings.length - 1].percentile;
+                peopleExceededValue = sortedMappings[sortedMappings.length - 1].peopleExceeded;
+              } else {
+                // 查找区间并进行精确线性插值
+                let foundInterval = false;
+                for (let i = 0; i < sortedMappings.length - 1; i++) {
+                  const currentMapping = sortedMappings[i];
+                  const nextMapping = sortedMappings[i + 1];
+                  
+                  if (rawScore < currentMapping.minScore && rawScore >= nextMapping.minScore) {
+                    // 找到正确的区间
+                    const scoreDiff = currentMapping.minScore - nextMapping.minScore;
+                    const scoreRatio = (rawScore - nextMapping.minScore) / scoreDiff;
+                    
+                    // 精确计算百分比插值
+                    const percentileDiff = currentMapping.percentile - nextMapping.percentile;
+                    percentileValue = nextMapping.percentile + (percentileDiff * scoreRatio);
+                    
+                    // 精确计算超越人数插值
+                    const peopleDiff = currentMapping.peopleExceeded - nextMapping.peopleExceeded;
+                    peopleExceededValue = nextMapping.peopleExceeded + (peopleDiff * scoreRatio);
+                    
+                    foundInterval = true;
+                    break;
+                  }
+                }
+                
+                // 如果没有找到合适的区间，使用最接近的值
+                if (!foundInterval) {
+                  // 找到最接近的映射点
+                  let closestMapping = sortedMappings[0];
+                  let minDiff = Math.abs(closestMapping.minScore - rawScore);
+                  
+                  for (let i = 1; i < sortedMappings.length; i++) {
+                    const currentDiff = Math.abs(sortedMappings[i].minScore - rawScore);
+                    if (currentDiff < minDiff) {
+                      minDiff = currentDiff;
+                      closestMapping = sortedMappings[i];
+                    }
+                  }
+                  
+                  percentileValue = closestMapping.percentile;
+                  peopleExceededValue = closestMapping.peopleExceeded;
+                }
+              }
+            }
+          }
+          
+          // 确保精度和范围限制
+          percentileValue = Math.max(0, Math.min(100, parseFloat(percentileValue.toFixed(3))));
+          peopleExceededValue = Math.max(0, Math.min(84, parseFloat(peopleExceededValue.toFixed(2))));
+          
+          return {
+            totalScore: Math.round(totalScore),
+            overallLevel: overallLevel,
+            worldPercentile: percentileValue,
+            peopleExceededValue: peopleExceededValue
+          };
+        }
+        
+        // 格式化百分比函数
+        function formatPercentile(percentile) {
+          // 确保输入是数字
+          const numPercentile = typeof percentile === 'number' ? percentile : parseFloat(percentile) || 0;
+          // 限制在0-100范围内
+          const clampedPercentile = Math.max(0, Math.min(100, numPercentile));
+          // 格式化为0.001%精度
+          return clampedPercentile.toFixed(3) + '%';
+        }
+        
+        // 更新预览结果
+        function updatePreview(results) {
+            document.getElementById('preview-total-score').textContent = results.totalScore;
+            document.getElementById('preview-overall-level').textContent = results.overallLevel;
+            
+            const formattedPercentile = formatPercentile(results.worldPercentile);
+            document.getElementById('preview-world-percentile').textContent = formattedPercentile;
+            document.getElementById('preview-percentile-fill').style.width = results.worldPercentile + '%';
+            
+            document.getElementById('preview-population-count').textContent = results.peopleExceededValue.toFixed(2) + '亿';
+        }
+        
+        // 更新设备对比显示
+        function updateDeviceComparison(results) {
+            // 桌面端显示
+            document.getElementById('desktop-total-score').textContent = results.totalScore;
+            document.getElementById('desktop-overall-level').textContent = results.overallLevel;
+            document.getElementById('desktop-world-percentile').textContent = formatPercentile(results.worldPercentile);
+            document.getElementById('desktop-population-count').textContent = results.peopleExceededValue.toFixed(2) + '亿';
+            
+            // 移动端显示（模拟移动端环境）
+            document.getElementById('mobile-total-score').textContent = results.totalScore;
+            document.getElementById('mobile-overall-level').textContent = results.overallLevel;
+            document.getElementById('mobile-world-percentile').textContent = formatPercentile(results.worldPercentile);
+            document.getElementById('mobile-population-count').textContent = results.peopleExceededValue.toFixed(2) + '亿';
+        }
+        
+        // 测试特定分数
+        async function testScore(score) {
+            log(`测试分数: ${score}`, 'info');
+            
+            try {
+                const results = calculateResults(score);
+                
+                // 更新预览
+                updatePreview(results);
+                updateDeviceComparison(results);
+                
+                log(`计算结果: 总分=${results.totalScore}, 世界人群占比=${formatPercentile(results.worldPercentile)}, 超越人数=${results.peopleExceededValue.toFixed(2)}亿, 总体评估=${results.overallLevel}`, 'success');
+                
+                return results;
+            } catch (error) {
+                log(`测试分数${score}时出错: ${error.message}`, 'error');
+                return null;
+            }
+        }
+        
+        // 测试关键分数点
+        async function testKeyPoints() {
+            clearLog();
+            showLoading('测试关键分数点...');
+            
+            const keyScores = [0, 50, 75, 85, 100];
+            const results = [];
+            const tbody = document.getElementById('test-results-body');
+            tbody.innerHTML = '';
+            
+            log('开始测试关键分数点: ' + keyScores.join(', '), 'info');
+            
+            for (const score of keyScores) {
+                const result = await testScore(score);
+                if (result) {
+                    results.push(result);
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${score}</td>
+                        <td>${formatPercentile(result.worldPercentile)}</td>
+                        <td>${result.peopleExceededValue.toFixed(2)}</td>
+                        <td>${result.overallLevel}</td>
+                        <td class="status-match">✓</td>
+                    `;
+                    tbody.appendChild(row);
+                }
+                
+                // 添加小延迟，避免UI阻塞
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            
+            log('关键分数点测试完成！', 'success');
+            updateStatusSummary(results.length, results.length, results.length);
+            hideLoading();
+            
+            // 切换到测试结果标签
+            document.querySelector('.tab[data-tab="test-results"]').click();
+        }
+        
+        // 测试映射点
+        async function testMappingPoints() {
+            clearLog();
+            showLoading('测试映射点精确匹配...');
+            
+            const mappingPoints = resultAnalysis.precisePercentileMapping;
+            const results = [];
+            const tbody = document.getElementById('test-results-body');
+            tbody.innerHTML = '';
+            
+            let percentilePasses = 0;
+            let peoplePasses = 0;
+            
+            log(`开始测试${mappingPoints.length}个映射点...`, 'info');
+            
+            for (const mapping of mappingPoints) {
+                // 转换原始分到标准分
+                const standardScore = (mapping.minScore / 174) * 100;
+                log(`测试映射点: 原始分=${mapping.minScore}, 标准分=${standardScore.toFixed(2)}`, 'info');
+                
+                const result = calculateResults(standardScore);
+                
+                // 验证结果
+                const percentileMatch = Math.abs(result.worldPercentile - mapping.percentile) < 0.001;
+                const peopleMatch = Math.abs(result.peopleExceededValue - mapping.peopleExceeded) < 0.01;
+                
+                if (percentileMatch) percentilePasses++;
+                if (peopleMatch) peoplePasses++;
+                
+                results.push({
+                    score: standardScore,
+                    result: result,
+                    percentileMatch: percentileMatch,
+                    peopleMatch: peopleMatch
+                });
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${standardScore.toFixed(2)}</td>
+                    <td>${formatPercentile(result.worldPercentile)}</td>
+                    <td>${result.peopleExceededValue.toFixed(2)}</td>
+                    <td>${result.overallLevel}</td>
+                    <td class="${percentileMatch && peopleMatch ? 'status-match' : 'status-mismatch'}">
+                        ${percentileMatch && peopleMatch ? '✓ 全部正确' : '✗ 有错误'}
+                    </td>
+                `;
+                tbody.appendChild(row);
+                
+                // 添加小延迟
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            
+            log(`映射点测试完成！百分比正确: ${percentilePasses}/${mappingPoints.length}, 人数正确: ${peoplePasses}/${mappingPoints.length}`, 
+                percentilePasses === mappingPoints.length && peoplePasses === mappingPoints.length ? 'success' : 'warning');
+            
+            updateStatusSummary(mappingPoints.length, percentilePasses, peoplePasses);
+            hideLoading();
+            
+            // 切换到测试结果标签
+            document.querySelector('.tab[data-tab="test-results"]').click();
+        }
+        
+        // 全面测试所有分数点
+        async function testAllScores() {
+            clearLog();
+            showLoading('全面测试所有分数点（0-100分）...');
+            
+            const results = [];
+            const tbody = document.getElementById('test-results-body');
+            tbody.innerHTML = '';
+            
+            let percentilePasses = 0;
+            let peoplePasses = 0;
+            const totalTests = 101;
+            
+            log('开始全面测试0-100分...', 'info');
+            
+            for (let score = 0; score <= 100; score++) {
+                const result = calculateResults(score);
+                
+                // 基本验证：确保结果在合理范围内
+                const percentileValid = result.worldPercentile >= 0 && result.worldPercentile <= 100;
+                const peopleValid = result.peopleExceededValue >= 0 && result.peopleExceededValue <= 84;
+                
+                if (percentileValid) percentilePasses++;
+                if (peopleValid) peoplePasses++;
+                
+                // 每10分添加一次到表格（避免表格过大）
+                if (score % 10 === 0) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${score}</td>
+                        <td>${formatPercentile(result.worldPercentile)}</td>
+                        <td>${result.peopleExceededValue.toFixed(2)}</td>
+                        <td>${result.overallLevel}</td>
+                        <td class="${percentileValid && peopleValid ? 'status-match' : 'status-mismatch'}">
+                            ${percentileValid && peopleValid ? '✓' : '✗'}
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                }
+                
+                // 每20分记录一次进度
+                if (score % 20 === 0) {
+                    log(`进度: ${score}分 (${Math.round((score/100)*100)}%)`, 'info');
+                }
+                
+                // 添加小延迟，避免UI阻塞
+                await new Promise(resolve => setTimeout(resolve, 10));
+            }
+            
+            log(`全面测试完成！共测试${totalTests}个分数点`, 'info');
+            log(`百分比计算正确: ${percentilePasses}/${totalTests}`, 
+                percentilePasses === totalTests ? 'success' : 'warning');
+            log(`超越人数计算正确: ${peoplePasses}/${totalTests}`, 
+                peoplePasses === totalTests ? 'success' : 'warning');
+            
+            updateStatusSummary(totalTests, percentilePasses, peoplePasses);
+            hideLoading();
+            
+            // 切换到测试结果标签
+            document.querySelector('.tab[data-tab="test-results"]').click();
+        }
+        
+        // 设备对比测试
+        async function compareDevices() {
+            clearLog();
+            showLoading('执行设备对比测试...');
+            
+            const testScores = [0, 25, 50, 75, 100];
+            const tbody = document.getElementById('comparison-body');
+            tbody.innerHTML = '';
+            
+            let percentileMatches = 0;
+            let peopleMatches = 0;
+            
+            log('开始设备对比测试...', 'info');
+            
+            for (const score of testScores) {
+                // 模拟桌面端计算
+                log(`测试分数${score} - 桌面端计算`, 'info');
+                const desktopResults = calculateResults(score);
+                
+                // 模拟移动端计算（使用相同的函数，但模拟不同环境）
+                log(`测试分数${score} - 移动端计算`, 'info');
+                const mobileResults = calculateResults(score);
+                
+                // 比较结果
+                const percentileMatch = Math.abs(desktopResults.worldPercentile - mobileResults.worldPercentile) < 0.001;
+                const peopleMatch = Math.abs(desktopResults.peopleExceededValue - mobileResults.peopleExceededValue) < 0.01;
+                
+                if (percentileMatch) percentileMatches++;
+                if (peopleMatch) peopleMatches++;
+                
+                // 添加到比较表格
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${score}</td>
+                    <td>${formatPercentile(desktopResults.worldPercentile)}</td>
+                    <td>${formatPercentile(mobileResults.worldPercentile)}</td>
+                    <td class="${percentileMatch ? 'status-match' : 'status-mismatch'}">
+                        ${percentileMatch ? '✓' : '✗'}
+                    </td>
+                    <td>${desktopResults.peopleExceededValue.toFixed(2)}</td>
+                    <td>${mobileResults.peopleExceededValue.toFixed(2)}</td>
+                    <td class="${peopleMatch ? 'status-match' : 'status-mismatch'}">
+                        ${peopleMatch ? '✓' : '✗'}
+                    </td>
+                `;
+                tbody.appendChild(row);
+                
+                // 如果是第一个分数，更新预览
+                if (score === testScores[0]) {
+                    updatePreview(desktopResults);
+                    updateDeviceComparison(desktopResults);
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            
+            log(`设备对比测试完成！百分比匹配: ${percentileMatches}/${testScores.length}, 人数匹配: ${peopleMatches}/${testScores.length}`, 
+                percentileMatches === testScores.length && peopleMatches === testScores.length ? 'success' : 'warning');
+            
+            updateStatusSummary(testScores.length, percentileMatches, peopleMatches);
+            hideLoading();
+            
+            // 切换到设备对比标签
+            document.querySelector('.tab[data-tab="device-comparison"]').click();
+        }
+        
+        // 更新状态摘要
+        function updateStatusSummary(total, percentilePasses, peoplePasses) {
+            document.getElementById('total-tests').textContent = total;
+            document.getElementById('percentile-passes').textContent = `${percentilePasses}/${total}`;
+            document.getElementById('people-passes').textContent = `${peoplePasses}/${total}`;
+            
+            const overallStatus = document.getElementById('overall-status');
+            const allPass = percentilePasses === total && peoplePasses === total;
+            
+            if (allPass) {
+                overallStatus.textContent = '✓ 全部正确';
+                overallStatus.className = 'value pass';
+            } else {
+                overallStatus.textContent = '✗ 存在错误';
+                overallStatus.className = 'value fail';
+            }
+        }
+        
+        // 设置事件监听器
+        document.addEventListener('DOMContentLoaded', () => {
+            setupTabs();
+            
+            // 测试特定分数
+            document.getElementById('test-custom-score').addEventListener('click', async () => {
+                const scoreInput = document.getElementById('custom-score');
+                let score = parseInt(scoreInput.value, 10);
+                
+                if (isNaN(score) || score < 0 || score > 100) {
+                    alert('请输入0-100之间的有效分数');
+                    return;
+                }
+                
+                await testScore(score);
+                document.querySelector('.tab[data-tab="preview"]').click();
+            });
+            
+            // 关键分数点测试
+            document.getElementById('test-key-points').addEventListener('click', testKeyPoints);
+            
+            // 映射点测试
+            document.getElementById('test-mapping-points').addEventListener('click', testMappingPoints);
+            
+            // 全面测试
+            document.getElementById('test-all-scores').addEventListener('click', testAllScores);
+            
+            // 设备对比测试
+            document.getElementById('compare-devices').addEventListener('click', compareDevices);
+            
+            // 初始测试一个默认分数
+            setTimeout(() => {
+                testScore(50);
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

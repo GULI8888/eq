@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EQ情商测评 - 结果测试</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#6C2BD9',
+            accent: '#8A4FFF',
+            light: '#F8F4FF',
+            dark: '#333333',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'custom': '0 4px 20px rgba(0, 0, 0, 0.08)',
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .transition-custom {
+        transition: all 0.3s ease;
+      }
+      .btn-ripple {
+        position: relative;
+        overflow: hidden;
+      }
+      .btn-ripple:after {
+        content: "";
+        display: block;
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        background-image: radial-gradient(circle, #fff 10%, transparent 10.01%);
+        background-repeat: no-repeat;
+        background-position: 50%;
+        transform: scale(10, 10);
+        opacity: 0;
+        transition: transform .5s, opacity 1s;
+      }
+      .btn-ripple:active:after {
+        transform: scale(0, 0);
+        opacity: .3;
+        transition: 0s;
+      }
+      .option-selected {
+        border-color: #6C2BD9;
+        background-color: rgba(108, 43, 217, 0.05);
+      }
+      .option-hover:hover {
+        border-color: #8A4FFF;
+        background-color: rgba(138, 79, 255, 0.05);
+      }
+      .pulse-animation {
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(108, 43, 217, 0.4);
+        }
+        70% {
+          box-shadow: 0 0 0 10px rgba(108, 43, 217, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(108, 43, 217, 0);
+        }
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans">
+  <!-- 导航栏 -->
+  <nav class="bg-white shadow-sm fixed top-0 w-full z-10">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center">
+        <a href="#" class="flex items-center">
+          <i class="fa fa-heart text-primary text-xl mr-2"></i>
+          <span class="text-primary font-bold text-lg">EQ情商测评</span>
+        </a>
+      </div>
+      <div class="hidden md:flex space-x-6">
+        <button id="btn-science" class="text-gray-600 hover:text-primary transition-custom text-sm">测评科学性</button>
+        <button id="btn-privacy" class="text-gray-600 hover:text-primary transition-custom text-sm">隐私声明</button>
+        <button id="btn-process" class="text-gray-600 hover:text-primary transition-custom text-sm">测评流程</button>
+      </div>
+      <div class="md:hidden">
+        <button class="text-gray-600 hover:text-primary transition-custom">
+          <i class="fa fa-bars"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <main class="container mx-auto px-4 pt-24 pb-16">
+    <!-- 结果分析页 -->
+    <section id="result-page" class="page active">
+      <div class="max-w-4xl mx-auto">
+        <!-- 总体得分卡片 -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+          <div class="flex flex-col items-center text-center">
+            <h2 class="text-2xl font-bold text-primary mb-2">您的情商测评结果</h2>
+            <p class="text-gray-600 mb-6">基于您的回答，我们为您生成了详细的情商分析报告</p>
+            
+            <div class="relative w-48 h-48 mb-6">
+              <svg class="w-full h-full" viewBox="0 0 100 100">
+                <!-- 背景圆环 -->
+                <circle cx="50" cy="50" r="45" fill="none" stroke="#e6e6e6" stroke-width="10"></circle>
+                <!-- 进度圆环 -->
+                <circle id="score-circle" cx="50" cy="50" r="45" fill="none" stroke="#6C2BD9" stroke-width="10" stroke-dasharray="282.74" stroke-dashoffset="141.37" transform="rotate(-90 50 50)"></circle>
+                <!-- 中心文字 -->
+                <text id="total-score" x="50" y="55" font-size="24" font-weight="bold" text-anchor="middle" fill="#333">130</text>
+                <text x="50" y="75" font-size="12" text-anchor="middle" fill="#666">总分</text>
+              </svg>
+            </div>
+            
+            <!-- 世界人群占比 -->
+            <div class="mb-6 max-w-md w-full">
+              <h3 class="font-semibold text-gray-800 mb-3 text-center">世界人群占比</h3>
+              <div class="w-full bg-gray-200 rounded-full h-3 mb-2">
+                <div id="percentile-bar" class="bg-gradient-to-r from-primary to-accent h-3 rounded-full" style="width: 85%"></div>
+              </div>
+              <div class="flex justify-between text-xs text-gray-600 mb-2">
+                <span>0%</span>
+                <span id="percentile-text">超过85%的人</span>
+                <span>100%</span>
+              </div>
+              
+              <!-- 人数统计 -->
+              <div class="bg-white rounded-lg p-3 shadow-sm border border-gray-200">
+                <p class="text-sm text-gray-700 text-center">
+                  <i class="fa fa-users text-primary mr-1"></i>
+                  大约超过 <span id="population-count" class="font-semibold text-primary">68.4亿</span> 人
+                </p>
+              </div>
+            </div>
+            
+            <div id="overall-assessment" class="bg-light rounded-lg p-4 max-w-md">
+              <h3 class="font-semibold text-primary mb-2">情商良好阶段</h3>
+              <p class="text-gray-700 text-sm">
+                您的情商处于良好水平。您在大多数情况下能够有效地认识和管理自己的情绪，理解他人的感受，并建立健康的人际关系。
+                您有良好的情商基础，可以通过进一步的学习和实践来提升自己的情商能力。
+              </p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 维度分析 -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+          <h2 class="text-xl font-bold text-gray-800 mb-6">各维度得分分析</h2>
+          
+          <!-- 雷达图 -->
+          <div class="w-full mb-8">
+            <canvas id="radar-chart" height="300"></canvas>
+          </div>
+          
+          <!-- 维度详情 -->
+          <div id="dimension-details" class="space-y-6">
+            <!-- 自我认知 -->
+            <div class="border-b border-gray-200 pb-4">
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="font-semibold text-gray-800">自我认知与目标设定</h3>
+                <span id="self-awareness-score" class="text-primary font-bold">45%</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2">
+                <div id="self-awareness-bar" class="bg-primary h-2 rounded-full" style="width: 45%"></div>
+              </div>
+              <p id="self-awareness-desc" class="text-sm text-gray-600 mt-2">
+                自我认知是情商的基础，指的是对自己情绪、优点、不足、价值观和目标的清晰认识。
+              </p>
+              <p id="self-awareness-suggestion" class="text-sm text-gray-700 mt-2">
+                尝试每天花几分钟时间反思自己的情绪状态，记录自己的情绪变化和触发因素。通过正念练习提高对自己内心体验的觉察能力。
+              </p>
+            </div>
+            
+            <!-- 情绪管理 -->
+            <div class="border-b border-gray-200 pb-4">
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="font-semibold text-gray-800">情绪管理与稳定性</h3>
+                <span id="emotion-management-score" class="text-primary font-bold">60%</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2">
+                <div id="emotion-management-bar" class="bg-primary h-2 rounded-full" style="width: 60%"></div>
+              </div>
+              <p id="emotion-management-desc" class="text-sm text-gray-600 mt-2">
+                情绪管理是指有效地调节和控制自己的情绪，特别是在压力、挫折和冲突等挑战性情境中。
+              </p>
+              <p id="emotion-management-suggestion" class="text-sm text-gray-700 mt-2">
+                继续发展更高级的情绪调节策略，如认知重构和情绪转换。关注如何在保持情绪真实性的同时，以健康的方式表达和管理情绪。
+              </p>
+            </div>
+            
+            <!-- 社交意识 -->
+            <div class="border-b border-gray-200 pb-4">
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="font-semibold text-gray-800">社交认知与自我接纳</h3>
+                <span id="social-awareness-score" class="text-primary font-bold">75%</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2">
+                <div id="social-awareness-bar" class="bg-primary h-2 rounded-full" style="width: 75%"></div>
+              </div>
+              <p id="social-awareness-desc" class="text-sm text-gray-600 mt-2">
+                社交意识是指准确感知和理解他人情绪、需求和观点的能力，以及对团队和组织动态的敏感性。
+              </p>
+              <p id="social-awareness-suggestion" class="text-sm text-gray-700 mt-2">
+                继续提升对他人情绪和需求的敏感度，关注社交场合中的情绪氛围。学习识别不同文化背景下的情绪表达差异。
+              </p>
+            </div>
+            
+            <!-- 关系管理 -->
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="font-semibold text-gray-800">心理韧性与应对能力</h3>
+                <span id="relationship-management-score" class="text-primary font-bold">65%</span>
+              </div>
+              <div class="w-full bg-gray-200 rounded-full h-2">
+                <div id="relationship-management-bar" class="bg-primary h-2 rounded-full" style="width: 65%"></div>
+              </div>
+              <p id="relationship-management-desc" class="text-sm text-gray-600 mt-2">
+                关系管理是指基于情绪认知和社交意识，建立和维护健康、有效的人际关系的能力。
+              </p>
+              <p id="relationship-management-suggestion" class="text-sm text-gray-700 mt-2">
+                继续发展更复杂的关系管理技能，如影响他人、团队协作和情感支持。关注如何在不同类型的关系中保持适当的边界和平衡。
+              </p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 专业建议 -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+          <h2 class="text-xl font-bold text-gray-800 mb-4">情商提升建议</h2>
+          <div id="professional-advice" class="space-y-4">
+            <p class="text-gray-700">
+              基于您的测评结果，我们为您提供以下个性化建议，帮助您进一步提升情商：
+            </p>
+            <ul class="list-disc pl-5 space-y-2 text-gray-700">
+              <li>
+                <span class="font-semibold">增强自我反思习惯</span>：每天花10分钟回顾自己的情绪体验，记录情绪触发因素和反应模式。
+              </li>
+              <li>
+                <span class="font-semibold">学习情绪调节技巧</span>：尝试深呼吸、正念冥想等方法，提高情绪自我调节能力。
+              </li>
+              <li>
+                <span class="font-semibold">提升社交觉察能力</span>：在社交互动中，有意识地观察他人的非语言线索，如面部表情、肢体语言等。
+              </li>
+              <li>
+                <span class="font-semibold">培养同理心</span>：尝试从他人的角度思考问题，理解他人的感受和需求。
+              </li>
+              <li>
+                <span class="font-semibold">建立支持性人际关系</span>：主动与他人建立深层次的连接，寻求和提供情感支持。
+              </li>
+            </ul>
+          </div>
+        </div>
+        
+        <!-- 重测按钮 -->
+        <div class="text-center">
+          <button id="retest-btn" class="btn-ripple bg-primary hover:bg-accent text-white font-medium py-3 px-8 rounded-lg transition-custom shadow-md">
+            重新测评
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-white border-t border-gray-200 py-6">
+    <div class="container mx-auto px-4">
+      <div class="flex flex-col md:flex-row justify-between items-center">
+        <div class="mb-4 md:mb-0">
+          <p class="text-gray-600 text-sm">© 2025 EQ情商测评国际版 | SCL量子心理研究院</p>
+        </div>
+        <div class="flex space-x-4">
+          <a href="#" class="text-gray-500 hover:text-primary transition-custom">
+            <i class="fa fa-weixin text-xl"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-primary transition-custom">
+            <i class="fa fa-weibo text-xl"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-primary transition-custom">
+            <i class="fa fa-envelope text-xl"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 模态框 -->
+  <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 p-6 transform transition-all">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="modal-title" class="text-lg font-bold text-gray-800">模态框标题</h3>
+        <button id="close-modal" class="text-gray-500 hover:text-gray-700 transition-custom">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div id="modal-content" class="text-gray-700"></div>
+    </div>
+  </div>
+
+  <!-- 加载提示 -->
+  <div id="loading" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4 text-center">
+      <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
+      <p id="loading-text" class="text-gray-700">正在处理，请稍候...</p>
+    </div>
+  </div>
+
+  <script>
+    // 测试数据
+    const results = {
+      totalScore: 130,
+      sectionScores: {
+        section1: { score: 40, maxScore: 54, percentage: 74 },
+        section2: { score: 25, maxScore: 35, percentage: 71 },
+        section3: { score: 35, maxScore: 45, percentage: 78 },
+        section4: { score: 18, maxScore: 20, percentage: 90 },
+        section5: { score: 12, maxScore: 20, percentage: 60 }
+      },
+      overallLevel: 'high',
+      worldPercentile: '85%'
+    };
+
+    // 更新总分和圆环进度
+    const totalScore = results.totalScore;
+    document.getElementById('total-score').textContent = totalScore;
+    
+    // 计算圆环进度
+    const maxScore = 174; // 最高分为174分
+    const scorePercentage = (totalScore / maxScore) * 100;
+    const circleCircumference = 2 * Math.PI * 45; // 圆的周长
+    const offset = circleCircumference - (scorePercentage / 100) * circleCircumference;
+    document.getElementById('score-circle').style.strokeDasharray = circleCircumference;
+    document.getElementById('score-circle').style.strokeDashoffset = offset;
+    
+    // 更新世界人群占比
+    document.getElementById('percentile-bar').style.width = results.worldPercentile;
+    document.getElementById('percentile-text').textContent = `超过${results.worldPercentile}的人`;
+    
+    // 计算超过的人数（精确到百位数）
+    const worldPopulation = 8000000000; // 假设全球人口80亿
+    const percentileValue = parseFloat(results.worldPercentile);
+    const peopleExceeded = (worldPopulation * (percentileValue / 100));
+    const peopleExceededRounded = Math.round(peopleExceeded / 100) * 100; // 精确到百位数
+    
+    // 格式化人数显示
+    const formattedPeople = formatNumber(peopleExceededRounded);
+    document.getElementById('population-count').textContent = formattedPeople;
+    
+    // 创建雷达图
+    createRadarChart(results.sectionScores);
+    
+    // 格式化数字（添加千位分隔符）
+    function formatNumber(num) {
+      if (num >= 1000000000) {
+        return (num / 1000000000).toFixed(1) + '亿';
+      } else if (num >= 10000) {
+        return (num / 10000).toFixed(1) + '万';
+      } else {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      }
+    }
+    
+    // 创建雷达图
+    function createRadarChart(sectionScores) {
+      // 准备数据
+      const data = {
+        labels: [
+          '自我认知与目标设定',
+          '情绪管理与稳定性',
+          '社交认知与自我接纳',
+          '心理韧性与应对能力',
+          '积极心态与自我激励'
+        ],
+        datasets: [{
+          label: '您的得分',
+          data: [
+            sectionScores.section1.percentage,
+            sectionScores.section2.percentage,
+            sectionScores.section3.percentage,
+            sectionScores.section4.percentage,
+            sectionScores.section5.percentage
+          ],
+          backgroundColor: 'rgba(108, 43, 217, 0.2)',
+          borderColor: 'rgba(108, 43, 217, 1)',
+          pointBackgroundColor: 'rgba(108, 43, 217, 1)',
+          pointBorderColor: '#fff',
+          pointHoverBackgroundColor: '#fff',
+          pointHoverBorderColor: 'rgba(108, 43, 217, 1)'
+        }]
+      };
+      
+      // 创建雷达图
+      new Chart(document.getElementById('radar-chart'), {
+        type: 'radar',
+        data: data,
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              angleLines: {
+                display: true,
+                color: 'rgba(0, 0, 0, 0.1)'
+              },
+              suggestedMin: 0,
+              suggestedMax: 100,
+              ticks: {
+                stepSize: 20,
+                backdropColor: 'transparent'
+              },
+              pointLabels: {
+                font: {
+                  size: 12
+                }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return `得分: ${context.raw}%`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // 关闭模态框
+    document.getElementById('close-modal').addEventListener('click', function() {
+      document.getElementById('modal').classList.add('hidden');
+    });
+    
+    // 重测按钮
+    document.getElementById('retest-btn').addEventListener('click', function() {
+      alert('重新测评功能将在完整版本中实现');
+    });
+  </script>
+</body>
+</html>

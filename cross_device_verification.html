@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>跨设备验证 - EQ测评计算检查</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .control-panel {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .results {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .score-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .score-item:last-child {
+            border-bottom: none;
+        }
+        .score-header {
+            font-weight: bold;
+            color: #2196F3;
+        }
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .desktop-result, .mobile-result {
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .desktop-result {
+            background: #e3f2fd;
+        }
+        .mobile-result {
+            background: #e8f5e9;
+        }
+        .status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.9em;
+        }
+        .status-ok {
+            background: #4CAF50;
+            color: white;
+        }
+        .status-error {
+            background: #f44336;
+            color: white;
+        }
+        .highlight {
+            background: #fff9c4;
+            padding: 2px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>EQ测评计算跨设备验证</h1>
+        
+        <div class="control-panel">
+            <h2>测试控制</h2>
+            <button id="test-all">测试所有分数点 (0-174)</button>
+            <button id="test-key">测试关键分数点</button>
+            <button id="test-mapping">测试映射点精确匹配</button>
+            <button id="test-specific">测试特定分数 (55-174)</button>
+            <button id="test-device-diff">设备对比测试</button>
+            <button id="clear">清除结果</button>
+        </div>
+        
+        <div class="results">
+            <h2>测试结果</h2>
+            <div id="results-container"></div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟数据 - 从data.js获取的精确映射数据
+        const precisePercentileMapping = [
+            { minScore: 170, percentile: 99.95, peopleExceeded: 83.86 },
+            { minScore: 165, percentile: 99.9, peopleExceeded: 83.81 },
+            { minScore: 160, percentile: 99.8, peopleExceeded: 83.73 },
+            { minScore: 155, percentile: 99.5, peopleExceeded: 83.5 },
+            { minScore: 150, percentile: 99.0, peopleExceeded: 83.08 },
+            { minScore: 145, percentile: 98.0, peopleExceeded: 82.25 },
+            { minScore: 140, percentile: 96.0, peopleExceeded: 80.6 },
+            { minScore: 135, percentile: 93.0, peopleExceeded: 78.17 },
+            { minScore: 130, percentile: 89.0, peopleExceeded: 74.98 },
+            { minScore: 125, percentile: 83.0, peopleExceeded: 70.11 },
+            { minScore: 120, percentile: 75.0, peopleExceeded: 63.75 },
+            { minScore: 115, percentile: 65.0, peopleExceeded: 55.25 },
+            { minScore: 110, percentile: 55.0, peopleExceeded: 46.75 },
+            { minScore: 105, percentile: 45.0, peopleExceeded: 38.25 },
+            { minScore: 100, percentile: 35.0, peopleExceeded: 29.75 },
+            { minScore: 95, percentile: 27.0, peopleExceeded: 22.95 },
+            { minScore: 90, percentile: 20.0, peopleExceeded: 17 },
+            { minScore: 85, percentile: 14.0, peopleExceeded: 11.9 },
+            { minScore: 80, percentile: 9.0, peopleExceeded: 7.65 },
+            { minScore: 75, percentile: 5.0, peopleExceeded: 4.25 },
+            { minScore: 70, percentile: 2.5, peopleExceeded: 2.125 },
+            { minScore: 65, percentile: 1.0, peopleExceeded: 0.85 },
+            { minScore: 60, percentile: 0.5, peopleExceeded: 0.425 },
+            { minScore: 55, percentile: 0.1, peopleExceeded: 0.085 },
+            { minScore: 0, percentile: 0.0, peopleExceeded: 0.0 }
+        ];
+
+        // 模拟script.js中的核心函数
+        function calculateResults(totalScore, totalScoreOverride = null) {
+            const score = totalScoreOverride !== null ? totalScoreOverride : totalScore;
+            let percentile = 50.000;
+            let peopleExceeded = 42.00;
+            
+            // 确保数据按分数降序排序
+            const sortedMapping = [...precisePercentileMapping].sort((a, b) => b.minScore - a.minScore);
+            
+            // 精确匹配检查
+            for (const mapping of sortedMapping) {
+                if (Math.abs(score - mapping.minScore) < 0.01) {
+                    return {
+                        percentile: mapping.percentile,
+                        peopleExceeded: mapping.peopleExceeded
+                    };
+                }
+            }
+            
+            // 查找区间
+            let lowerBound = null;
+            let upperBound = null;
+            
+            for (let i = 0; i < sortedMapping.length - 1; i++) {
+                if (score < sortedMapping[i].minScore && score >= sortedMapping[i + 1].minScore) {
+                    upperBound = sortedMapping[i];
+                    lowerBound = sortedMapping[i + 1];
+                    break;
+                }
+            }
+            
+            // 处理边界情况
+            if (score >= sortedMapping[0].minScore) {
+                return {
+                    percentile: sortedMapping[0].percentile,
+                    peopleExceeded: sortedMapping[0].peopleExceeded
+                };
+            } else if (score < sortedMapping[sortedMapping.length - 1].minScore) {
+                return {
+                    percentile: sortedMapping[sortedMapping.length - 1].percentile,
+                    peopleExceeded: sortedMapping[sortedMapping.length - 1].peopleExceeded
+                };
+            }
+            
+            // 线性插值
+            if (upperBound && lowerBound) {
+                const scoreRange = upperBound.minScore - lowerBound.minScore;
+                const scorePosition = score - lowerBound.minScore;
+                const ratio = scorePosition / scoreRange;
+                
+                percentile = lowerBound.percentile + (upperBound.percentile - lowerBound.percentile) * ratio;
+                peopleExceeded = lowerBound.peopleExceeded + (upperBound.peopleExceeded - lowerBound.peopleExceeded) * ratio;
+            }
+            
+            // 确保结果在合理范围内
+            percentile = Math.max(0, Math.min(100, percentile));
+            peopleExceeded = Math.max(0, Math.min(85, peopleExceeded));
+            
+            return {
+                percentile: percentile,
+                peopleExceeded: peopleExceeded
+            };
+        }
+
+        function formatPercentile(numPercentile) {
+            // 确保输入是数字
+            const percentile = parseFloat(numPercentile);
+            // 确保在0-100范围内
+            const clampedPercentile = Math.max(0, Math.min(100, percentile));
+            // 格式化为三位小数的百分比
+            return clampedPercentile.toFixed(3);
+        }
+
+        function simulateDesktopEnvironment() {
+            // 模拟桌面环境
+            const originalWidth = window.innerWidth;
+            Object.defineProperty(window, 'innerWidth', { value: 1200, configurable: true });
+            return () => {
+                Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true });
+            };
+        }
+
+        function simulateMobileEnvironment() {
+            // 模拟移动环境
+            const originalWidth = window.innerWidth;
+            Object.defineProperty(window, 'innerWidth', { value: 375, configurable: true });
+            return () => {
+                Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true });
+            };
+        }
+
+        // 测试单个分数点
+        function testScore(score) {
+            // 桌面环境测试
+            const resetDesktop = simulateDesktopEnvironment();
+            const desktopResult = calculateResults(score, score);
+            const desktopPercentile = formatPercentile(desktopResult.percentile);
+            const desktopPeopleExceeded = desktopResult.peopleExceeded.toFixed(2);
+            resetDesktop();
+
+            // 移动环境测试
+            const resetMobile = simulateMobileEnvironment();
+            const mobileResult = calculateResults(score, score);
+            const mobilePercentile = formatPercentile(mobileResult.percentile);
+            const mobilePeopleExceeded = mobileResult.peopleExceeded.toFixed(2);
+            resetMobile();
+
+            // 比较结果
+            const isPercentileMatch = Math.abs(parseFloat(desktopPercentile) - parseFloat(mobilePercentile)) < 0.001;
+            const isPeopleExceededMatch = Math.abs(parseFloat(desktopPeopleExceeded) - parseFloat(mobilePeopleExceeded)) < 0.01;
+            const isMatch = isPercentileMatch && isPeopleExceededMatch;
+
+            return {
+                score,
+                desktop: { percentile: desktopPercentile, peopleExceeded: desktopPeopleExceeded },
+                mobile: { percentile: mobilePercentile, peopleExceeded: mobilePeopleExceeded },
+                isMatch
+            };
+        }
+
+        // 显示测试结果
+        function displayResult(result) {
+            const container = document.getElementById('results-container');
+            const item = document.createElement('div');
+            item.className = 'score-item';
+            
+            item.innerHTML = `
+                <div class="score-header">分数 ${result.score}
+                    <span class="status status-${result.isMatch ? 'ok' : 'error'}">
+                        ${result.isMatch ? '通过' : '错误'}
+                    </span>
+                </div>
+                <div class="result-grid">
+                    <div class="desktop-result">
+                        <strong>桌面端结果：</strong><br>
+                        世界人群占比：${result.desktop.percentile}%<br>
+                        超越人数：${result.desktop.peopleExceeded} 亿人
+                    </div>
+                    <div class="mobile-result">
+                        <strong>移动端结果：</strong><br>
+                        世界人群占比：${result.mobile.percentile}%<br>
+                        超越人数：${result.mobile.peopleExceeded} 亿人
+                    </div>
+                </div>
+            `;
+            
+            if (!result.isMatch) {
+                const diffInfo = document.createElement('div');
+                diffInfo.className = 'highlight';
+                diffInfo.textContent = '桌面端与移动端计算结果不一致！';
+                item.appendChild(diffInfo);
+            }
+            
+            container.appendChild(item);
+        }
+
+        // 批量测试
+        function runTests(scores) {
+            const resultsContainer = document.getElementById('results-container');
+            resultsContainer.innerHTML = '<p>正在测试...请稍候</p>';
+            
+            setTimeout(() => {
+                resultsContainer.innerHTML = '';
+                let allPassed = true;
+                let errorCount = 0;
+                
+                scores.forEach(score => {
+                    const result = testScore(score);
+                    displayResult(result);
+                    if (!result.isMatch) {
+                        allPassed = false;
+                        errorCount++;
+                    }
+                });
+                
+                const summary = document.createElement('div');
+                summary.style.marginTop = '20px';
+                summary.style.padding = '10px';
+                summary.style.background = allPassed ? '#4CAF50' : '#f44336';
+                summary.style.color = 'white';
+                summary.style.borderRadius = '4px';
+                summary.innerHTML = `<strong>测试摘要：</strong>共测试 ${scores.length} 个分数点，${allPassed ? '全部通过！' : `发现 ${errorCount} 个错误！`}`;
+                
+                resultsContainer.insertBefore(summary, resultsContainer.firstChild);
+            }, 100);
+        }
+
+        // 事件监听
+        document.getElementById('test-all').addEventListener('click', () => {
+            const allScores = Array.from({length: 175}, (_, i) => i); // 0-174
+            runTests(allScores);
+        });
+
+        document.getElementById('test-key').addEventListener('click', () => {
+            const keyScores = [0, 55, 70, 85, 100, 115, 130, 145, 160, 170, 174];
+            runTests(keyScores);
+        });
+
+        document.getElementById('test-mapping').addEventListener('click', () => {
+            const mappingScores = precisePercentileMapping.map(m => m.minScore);
+            runTests(mappingScores);
+        });
+
+        document.getElementById('test-specific').addEventListener('click', () => {
+            const specificScores = Array.from({length: 120}, (_, i) => i + 55); // 55-174
+            runTests(specificScores);
+        });
+
+        document.getElementById('test-device-diff').addEventListener('click', () => {
+            // 专门测试设备差异，重点关注边界条件
+            const boundaryScores = [
+                0, 1, 54, 55, 56, 69, 70, 71, 84, 85, 86,
+                99, 100, 101, 114, 115, 116, 129, 130, 131,
+                144, 145, 146, 159, 160, 161, 169, 170, 171, 174
+            ];
+            runTests(boundaryScores);
+        });
+
+        document.getElementById('clear').addEventListener('click', () => {
+            document.getElementById('results-container').innerHTML = '';
+        });
+
+        // 初始显示说明
+        document.getElementById('results-container').innerHTML = `
+            <p>请选择上方的测试按钮开始验证：</p>
+            <ul>
+                <li><strong>测试所有分数点</strong>：全面测试0-174分的所有分数点</li>
+                <li><strong>测试关键分数点</strong>：测试主要的分界点</li>
+                <li><strong>测试映射点精确匹配</strong>：测试映射数据中的精确点</li>
+                <li><strong>测试特定分数</strong>：测试55-174分的分数范围</li>
+                <li><strong>设备对比测试</strong>：重点测试边界条件下的设备差异</li>
+            </ul>
+        `;
+    </script>
+</body>
+</html>

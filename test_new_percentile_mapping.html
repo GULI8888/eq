@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新得分与百分比映射算法测试</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-5">
+    <div class="max-w-4xl mx-auto bg-white p-6 rounded-lg shadow-md">
+        <h1 class="text-2xl font-bold mb-4">新得分与百分比映射算法测试</h1>
+        <p class="mb-4">验证0-174分每个得分是否都有唯一的个位数百分比对应</p>
+        
+        <div id="testResults" class="mt-6"></div>
+    </div>
+
+    <script>
+        // 改进的线性插值映射函数
+        function getWorldPercentile(totalScore) {
+            if (totalScore >= 150) {
+                // 150-174分：81%-99%（共25个得分，对应19个百分点）
+                const minScore = 150;
+                const maxScore = 174;
+                const minPercentile = 81;
+                const maxPercentile = 99;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else if (totalScore >= 130) {
+                // 130-149分：56%-80%（共20个得分，对应25个百分点）
+                const minScore = 130;
+                const maxScore = 149;
+                const minPercentile = 56;
+                const maxPercentile = 80;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else if (totalScore >= 90) {
+                // 90-129分：21%-55%（共40个得分，对应35个百分点）
+                const minScore = 90;
+                const maxScore = 129;
+                const minPercentile = 21;
+                const maxPercentile = 55;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else {
+                // 0-89分：0%-20%（共90个得分，对应21个百分点）
+                const minScore = 0;
+                const maxScore = 89;
+                const minPercentile = 0;
+                const maxPercentile = 20;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            }
+        }
+
+        // 测试所有得分
+        function testAllScores() {
+            const results = [];
+            const percentileMap = {};
+            let duplicateCount = 0;
+            let uniquePercentiles = new Set();
+            
+            for (let score = 0; score <= 174; score++) {
+                const percentile = getWorldPercentile(score);
+                
+                results.push({
+                    score: score,
+                    percentile: percentile
+                });
+                
+                // 检查百分比是否重复
+                if (percentileMap[percentile]) {
+                    percentileMap[percentile].push(score);
+                    duplicateCount++;
+                } else {
+                    percentileMap[percentile] = [score];
+                }
+                
+                uniquePercentiles.add(percentile);
+            }
+            
+            return {
+                results: results,
+                percentileMap: percentileMap,
+                duplicateCount: duplicateCount,
+                uniquePercentileCount: uniquePercentiles.size
+            };
+        }
+
+        // 执行测试并显示结果
+        function runTest() {
+            const testResult = testAllScores();
+            const testResultsDiv = document.getElementById('testResults');
+            
+            // 创建结果表格
+            let html = `
+                <div class="mb-4">
+                    <p class="font-bold">测试结果摘要：</p>
+                    <p>总得分范围：0-174分（共${testResult.results.length}个得分）</p>
+                    <p>唯一百分比数量：${testResult.uniquePercentileCount}个</p>
+                    <p>重复百分比数量：${testResult.duplicateCount}个</p>
+                    <p class="mt-2 ${testResult.duplicateCount === 0 ? 'text-green-600' : 'text-red-600'} font-bold">
+                        ${testResult.duplicateCount === 0 ? '✓ 所有得分都有唯一的百分比对应' : '✗ 存在重复的百分比对应'}
+                    </p>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="min-w-full bg-white border border-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比</th>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">对应得分</th>
+                                <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            // 添加每个百分比的结果
+            for (let percentile = 0; percentile <= 99; percentile++) {
+                if (testResult.percentileMap[percentile]) {
+                    const scores = testResult.percentileMap[percentile];
+                    const isDuplicate = scores.length > 1;
+                    
+                    html += `
+                        <tr>
+                            <td class="py-2 px-4 border-b border-gray-200">${percentile}%</td>
+                            <td class="py-2 px-4 border-b border-gray-200">${scores.join(', ')}</td>
+                            <td class="py-2 px-4 border-b border-gray-200 ${isDuplicate ? 'text-red-600' : 'text-green-600'}">
+                                ${isDuplicate ? '✗ 重复' : '✓ 唯一'}
+                            </td>
+                        </tr>
+                    `;
+                }
+            }
+            
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-6">
+                    <p class="font-bold">区间分布详情：</p>
+                    <ul class="list-disc pl-5 mt-2">
+                        <li>0-89分：0%-20%（共90个得分，对应21个百分点）</li>
+                        <li>90-129分：21%-55%（共40个得分，对应35个百分点）</li>
+                        <li>130-149分：56%-80%（共20个得分，对应25个百分点）</li>
+                        <li>150-174分：81%-99%（共25个得分，对应19个百分点）</li>
+                    </ul>
+                </div>
+            `;
+            
+            testResultsDiv.innerHTML = html;
+        }
+
+        // 页面加载时执行测试
+        runTest();
+    </script>
+</body>
+</html>

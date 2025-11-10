@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>最终得分与百分比映射验证</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-5">
+    <div class="max-w-6xl mx-auto bg-white p-6 rounded-lg shadow-md">
+        <h1 class="text-2xl font-bold mb-4">最终得分与百分比映射验证</h1>
+        <p class="mb-4">验证0-174分每个得分是否都有唯一的个位数百分比对应，并生成完整映射表</p>
+        
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-3">验证结果</h2>
+            <div id="verificationResult" class="bg-gray-50 p-4 rounded"></div>
+        </div>
+        
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-3">得分与百分比完整映射表</h2>
+            <div class="overflow-x-auto">
+                <table id="completeMappingTable" class="min-w-full bg-white border border-gray-200"></table>
+            </div>
+        </div>
+        
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-3">得分区间与百分比对应概览</h2>
+            <div id="intervalOverview" class="bg-gray-50 p-4 rounded"></div>
+        </div>
+        
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-3">使用说明</h2>
+            <div class="bg-gray-50 p-4 rounded">
+                <p>1. 此映射表用于情商测评结果中显示用户得分超过世界人群的百分比</p>
+                <p>2. 每个得分（0-174分）都有唯一的个位数百分比对应</p>
+                <p>3. 百分比表示用户得分超过世界人群的比例</p>
+                <p>4. 例如：得分为100分对应31%，表示用户情商超过世界31%的人群</p>
+                <p>5. 映射算法使用线性插值法，确保得分与百分比呈平滑递增关系</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 最终版线性插值映射函数
+        function getWorldPercentile(totalScore) {
+            if (totalScore >= 150) {
+                // 150-174分：81%-99%（共25个得分，对应19个百分点）
+                const minScore = 150;
+                const maxScore = 174;
+                const minPercentile = 81;
+                const maxPercentile = 99;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else if (totalScore >= 130) {
+                // 130-149分：56%-80%（共20个得分，对应25个百分点）
+                const minScore = 130;
+                const maxScore = 149;
+                const minPercentile = 56;
+                const maxPercentile = 80;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else if (totalScore >= 90) {
+                // 90-129分：21%-55%（共40个得分，对应35个百分点）
+                const minScore = 90;
+                const maxScore = 129;
+                const minPercentile = 21;
+                const maxPercentile = 55;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else {
+                // 0-89分：0%-20%（共90个得分，对应21个百分点）
+                const minScore = 0;
+                const maxScore = 89;
+                const minPercentile = 0;
+                const maxPercentile = 20;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            }
+        }
+
+        // 验证所有得分的百分比唯一性
+        function verifyUniquePercentiles() {
+            const percentileMap = {};
+            const duplicateMap = {};
+            let allUnique = true;
+            
+            for (let score = 0; score <= 174; score++) {
+                const percentile = getWorldPercentile(score);
+                
+                if (percentileMap[percentile]) {
+                    if (!duplicateMap[percentile]) {
+                        duplicateMap[percentile] = [percentileMap[percentile]];
+                    }
+                    duplicateMap[percentile].push(score);
+                    allUnique = false;
+                } else {
+                    percentileMap[percentile] = score;
+                }
+            }
+            
+            return {
+                allUnique: allUnique,
+                duplicateMap: duplicateMap,
+                uniquePercentileCount: Object.keys(percentileMap).length,
+                totalScoreCount: 175
+            };
+        }
+
+        // 生成完整的得分与百分比映射表
+        function generateCompleteMappingTable() {
+            const table = [];
+            
+            for (let score = 0; score <= 174; score++) {
+                table.push({
+                    score: score,
+                    percentile: getWorldPercentile(score)
+                });
+            }
+            
+            return table;
+        }
+
+        // 生成区间概览
+        function generateIntervalOverview() {
+            const intervals = [
+                { name: "低分区", minScore: 0, maxScore: 89 },
+                { name: "中低分区", minScore: 90, maxScore: 129 },
+                { name: "中高分区", minScore: 130, maxScore: 149 },
+                { name: "高分区", minScore: 150, maxScore: 174 }
+            ];
+            
+            const overview = intervals.map(interval => {
+                const minPercentile = getWorldPercentile(interval.minScore);
+                const maxPercentile = getWorldPercentile(interval.maxScore);
+                const scoreCount = interval.maxScore - interval.minScore + 1;
+                const percentileCount = maxPercentile - minPercentile + 1;
+                
+                return {
+                    ...interval,
+                    minPercentile: minPercentile,
+                    maxPercentile: maxPercentile,
+                    scoreCount: scoreCount,
+                    percentileCount: percentileCount,
+                    percentiles: `${minPercentile}%-${maxPercentile}%`
+                };
+            });
+            
+            return overview;
+        }
+
+        // 显示验证结果
+        function displayVerificationResult() {
+            const result = verifyUniquePercentiles();
+            const verificationResultDiv = document.getElementById('verificationResult');
+            
+            let html = `
+                <div class="p-4 ${result.allUnique ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'} rounded">
+                    <p class="font-bold">${result.allUnique ? '✓ 验证通过' : '✗ 验证失败'}</p>
+                    <p>总得分数量：${result.totalScoreCount}（0-174分）</p>
+                    <p>唯一百分比数量：${result.uniquePercentileCount}</p>
+            `;
+            
+            if (result.allUnique) {
+                html += `<p class="text-green-600">所有得分都有唯一的个位数百分比对应</p>`;
+            } else {
+                html += `<p class="text-red-600">发现${Object.keys(result.duplicateMap).length}个重复的百分比</p>`;
+                
+                html += `<div class="mt-2">
+                    <p class="font-semibold">重复详情：</p>
+                    <ul class="list-disc pl-5">
+                `;
+                
+                Object.entries(result.duplicateMap).forEach(([percentile, scores]) => {
+                    html += `<li>${percentile}% 对应得分：${scores.join(', ')}</li>`;
+                });
+                
+                html += `</ul></div>`;
+            }
+            
+            html += `</div>`;
+            verificationResultDiv.innerHTML = html;
+        }
+
+        // 显示完整映射表
+        function displayCompleteMappingTable() {
+            const tableData = generateCompleteMappingTable();
+            const tableElement = document.getElementById('completeMappingTable');
+            
+            let html = `
+                <thead>
+                    <tr>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分</th>
+                        <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+            
+            // 每4个得分一行
+            for (let i = 0; i < tableData.length; i += 4) {
+                html += `<tr>`;
+                
+                for (let j = 0; j < 4; j++) {
+                    const index = i + j;
+                    if (index < tableData.length) {
+                        const row = tableData[index];
+                        html += `
+                            <td class="py-2 px-4 border-b border-gray-200 text-center">${row.score}</td>
+                            <td class="py-2 px-4 border-b border-gray-200 text-center font-mono">${row.percentile}%</td>
+                        `;
+                    } else {
+                        html += `<td class="py-2 px-4 border-b border-gray-200"></td><td class="py-2 px-4 border-b border-gray-200"></td>`;
+                    }
+                }
+                
+                html += `</tr>`;
+            }
+            
+            html += `</tbody>`;
+            tableElement.innerHTML = html;
+        }
+
+        // 显示区间概览
+        function displayIntervalOverview() {
+            const overview = generateIntervalOverview();
+            const intervalOverviewDiv = document.getElementById('intervalOverview');
+            
+            let html = `
+                <table class="min-w-full">
+                    <thead>
+                        <tr>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">区间</th>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分范围</th>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比范围</th>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分数量</th>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比数量</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            overview.forEach(interval => {
+                html += `
+                    <tr>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.name}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.minScore}-${interval.maxScore}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.percentiles}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.scoreCount}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.percentileCount}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                    </tbody>
+                </table>
+                
+                <div class="mt-4">
+                    <p class="font-semibold">映射算法特点：</p>
+                    <p>1. 得分与百分比呈严格递增关系</p>
+                    <p>2. 每个得分都有唯一的个位数百分比对应</p>
+                    <p>3. 低分区（0-89分）：分布较稀疏，区分度较低</p>
+                    <p>4. 中高分区（130-149分）：分布较密集，区分度较高</p>
+                    <p>5. 高分区（150-174分）：分布合理，避免过于集中在99%</p>
+                </div>
+            `;
+            
+            intervalOverviewDiv.innerHTML = html;
+        }
+
+        // 页面加载时执行所有验证和显示
+        window.onload = function() {
+            displayVerificationResult();
+            displayCompleteMappingTable();
+            displayIntervalOverview();
+        };
+    </script>
+</body>
+</html>

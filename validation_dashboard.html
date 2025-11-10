@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>移动端EQ测评修复验证仪表盘</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .dashboard {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #6c2bd9 0%, #8a4fff 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(108, 43, 217, 0.2);
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .header p {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+        
+        .test-container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eaeaea;
+        }
+        
+        .test-header h2 {
+            color: #6c2bd9;
+            font-size: 24px;
+        }
+        
+        .run-button {
+            background: #6c2bd9;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .run-button:hover {
+            background: #5a24b0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(108, 43, 217, 0.3);
+        }
+        
+        .test-results {
+            margin-top: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: monospace;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .test-results pre {
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .test-scenarios {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .scenario-card {
+            background: #f0f0f7;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .scenario-card:hover {
+            background: #e0e0ff;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 15px rgba(108, 43, 217, 0.15);
+            border-color: #6c2bd9;
+        }
+        
+        .scenario-card h4 {
+            color: #6c2bd9;
+            margin-bottom: 5px;
+            font-size: 18px;
+        }
+        
+        .scenario-card p {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        
+        .status.passed {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.failed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .comparison-table th {
+            background: #6c2bd9;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .comparison-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .comparison-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .comparison-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .highlight {
+            font-weight: bold;
+            color: #6c2bd9;
+        }
+        
+        .success {
+            color: #28a745;
+        }
+        
+        .error {
+            color: #dc3545;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eaeaea;
+        }
+        
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            color: #6c2bd9;
+            border-bottom-color: #6c2bd9;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .integration-steps {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .integration-steps h4 {
+            color: #6c2bd9;
+            margin-bottom: 15px;
+        }
+        
+        .integration-steps ol {
+            padding-left: 25px;
+        }
+        
+        .integration-steps li {
+            margin-bottom: 10px;
+        }
+        
+        .code-snippet {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+        }
+        
+        .code-comment {
+            color: #98c379;
+        }
+        
+        .code-tag {
+            color: #e06c75;
+        }
+        
+        .code-attr {
+            color: #d19a66;
+        }
+        
+        .code-value {
+            color: #56b6c2;
+        }
+        
+        .quick-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .quick-link {
+            flex: 1;
+            background: white;
+            border: 1px solid #eaeaea;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: #6c2bd9;
+        }
+        
+        .quick-link:hover {
+            background: #6c2bd9;
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 15px rgba(108, 43, 217, 0.2);
+        }
+        
+        .quick-link h4 {
+            margin-bottom: 5px;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .dashboard {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .header p {
+                font-size: 16px;
+            }
+            
+            .test-container {
+                padding: 20px;
+            }
+            
+            .test-header {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+            
+            .test-scenarios {
+                grid-template-columns: 1fr;
+            }
+            
+            .comparison-table {
+                font-size: 14px;
+            }
+            
+            .comparison-table th,
+            .comparison-table td {
+                padding: 8px 10px;
+            }
+            
+            .quick-links {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>移动端EQ测评修复验证仪表盘</h1>
+            <p>全面测试和验证EQ测评移动端修复解决方案</p>
+        </div>
+        
+        <div class="quick-links">
+            <a href="mobile_test_fix.html" class="quick-link">
+                <h4>移动端测试页面</h4>
+                <p>在移动设备上测试修复效果</p>
+            </a>
+            <a href="integration_example.html" class="quick-link">
+                <h4>集成示例</h4>
+                <p>查看如何集成修复脚本</p>
+            </a>
+            <a href="MOBILE_FIX_README.md" class="quick-link">
+                <h4>使用说明</h4>
+                <p>详细的使用文档</p>
+            </a>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="verification">验证测试</div>
+            <div class="tab" data-tab="comparison">结果对比</div>
+            <div class="tab" data-tab="integration">集成指南</div>
+        </div>
+        
+        <div class="tab-content active" id="verification">
+            <div class="test-container">
+                <div class="test-header">
+                    <h2>自动化验证测试</h2>
+                    <button class="run-button" id="run-all-tests">运行所有测试</button>
+                </div>
+                <div class="test-results">
+                    <pre id="test-output">等待运行测试...</pre>
+                </div>
+            </div>
+            <
+            <div class="test-container">
+                <div class="test-header">
+                    <h2>快速测试场景</h2>
+                </div>
+                <div class="test-scenarios">
+                    <div class="scenario-card" data-score="150">
+                        <h4>高分场景</h4>
+                        <p>150分</p>
+                        <span class="status pending">待测试</span>
+                    </div>
+                    <div class="scenario-card" data-score="130">
+                        <h4>中高分场景</h4>
+                        <p>130分</p>
+                        <span class="status pending">待测试</span>
+                    </div>
+                    <div class="scenario-card" data-score="100">
+                        <h4>中等分场景</h4>
+                        <p>100分</p>
+                        <span class="status pending">待测试</span>
+                    </div>
+                    <div class="scenario-card" data-score="80">
+                        <h4>低分场景</h4>
+                        <p>80分</p>
+                        <span class="status pending">待测试</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <
+        <div class="tab-content" id="comparison">
+            <div class="test-container">
+                <div class="test-header">
+                    <h2>分数与结果对照表</h2>
+                </div>
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>EQ总分</th>
+                            <th>世界人群占比（修复后）</th>
+                            <th>超越人数（修复后）</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparison-data">
+                        <tr>
+                            <td>174</td>
+                            <td class="highlight">99.999%</td>
+                            <td class="highlight">85.00亿</td>
+                        </tr>
+                        <tr>
+                            <td>165</td>
+                            <td class="highlight">99.990%</td>
+                            <td class="highlight">84.99亿</td>
+                        </tr>
+                        <tr>
+                            <td>150</td>
+                            <td class="highlight">99.000%</td>
+                            <td class="highlight">84.15亿</td>
+                        </tr>
+                        <tr>
+                            <td>140</td>
+                            <td class="highlight">95.000%</td>
+                            <td class="highlight">80.75亿</td>
+                        </tr>
+                        <tr>
+                            <td>130</td>
+                            <td class="highlight">85.000%</td>
+                            <td class="highlight">72.25亿</td>
+                        </tr>
+                        <tr>
+                            <td>120</td>
+                            <td class="highlight">70.000%</td>
+                            <td class="highlight">59.50亿</td>
+                        </tr>
+                        <tr>
+                            <td>110</td>
+                            <td class="highlight">50.000%</td>
+                            <td class="highlight">42.50亿</td>
+                        </tr>
+                        <tr>
+                            <td>100</td>
+                            <td class="highlight">30.000%</td>
+                            <td class="highlight">25.50亿</td>
+                        </tr>
+                        <tr>
+                            <td>90</td>
+                            <td class="highlight">15.000%</td>
+                            <td class="highlight">12.75亿</td>
+                        </tr>
+                        <tr>
+                            <td>80</td>
+                            <td class="highlight">5.000%</td>
+                            <td class="highlight">4.25亿</td>
+                        </tr>
+                        <tr>
+                            <td>0</td>
+                            <td class="highlight">0.001%</td>
+                            <td class="highlight">0.00亿</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <
+        <div class="tab-content" id="integration">
+            <div class="test-container">
+                <div class="test-header">
+                    <h2>修复集成指南</h2>
+                </div>
+                <
+                <div class="integration-steps">
+                    <h4>1. 准备工作</h4>
+                    <ol>
+                        <li>确保您的项目目录中包含 <code>mobile_fix.js</code> 文件</li>
+                        <li>确认您的EQ测评页面结构，特别是显示世界人群占比和超越人数的元素ID或类名</li>
+                    </ol>
+                    <
+                    <h4>2. 方法一：自动修复（推荐）</h4>
+                    <p>在您的主HTML文件的底部（<code></body></code> 标签前）添加以下代码：</p>
+                    <div class="code-snippet">
+<pre><span class="code-comment"><!-- 移动端EQ测评结果修复脚本 --></span>
+<span class="code-tag"><script </span><span class="code-attr">src</span><span class="code-value">="mobile_fix.js"</span><span class="code-tag">></script></pre>
+                    </div>
+                    <
+                    <h4>3. 方法二：手动调用修复函数</h4>
+                    <p>如果您需要更精确的控制，可以在适当的时机手动调用修复函数：</p>
+                    <div class="code-snippet">
+<pre><span class="code-comment">// 1. 引入修复脚本</span>
+<span class="code-tag"><script </span><span class="code-attr">src</span><span class="code-value">="mobile_fix.js"</span><span class="code-tag">></script>
+
+<span class="code-comment">// 2. 在需要时调用修复函数</span>
+<span class="code-tag"><script></span>
+    <span class="code-comment">// 获取用户的EQ总分</span>
+    const userScore = 120; // 替换为实际的用户总分
+    
+    <span class="code-comment">// 手动应用修复
+    // 此函数会自动更新页面上的所有相关元素</span>
+    window.mobileFix.updateDisplayElements(userScore);
+<span class="code-tag"></script></span></pre>
+                    </div>
+                    <
+                    <h4>4. 验证修复是否生效</h4>
+                    <ol>
+                        <li>在移动设备上打开您的EQ测评页面</li>
+                        <li>检查世界人群占比是否显示为精确的0.001%格式</li>
+                        <li>检查超越人数是否显示为X.XX亿的格式</li>
+                        <li>在不同移动设备上测试，确保显示一致</li>
+                    </ol>
+                    <
+                    <h4>5. 常见问题排查</h4>
+                    <ol>
+                        <li>如果修复未生效，请检查浏览器控制台是否有错误信息</li>
+                        <li>确认脚本路径是否正确</li>
+                        <li>尝试手动调用：<code>window.mobileFix.applyFix()</code></li>
+                        <li>使用本验证页面测试特定分数，确认计算结果正确</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="mobile_fix.js"></script>
+    <script src="verify_fix.js"></script>
+    <script>
+        // 页面交互逻辑
+        document.addEventListener('DOMContentLoaded', function() {
+            // 标签切换功能
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // 移除所有活动状态
+                    document.querySelectorAll('.tab').forEach(t => {
+                        t.classList.remove('active');
+                    });
+                    document.querySelectorAll('.tab-content').forEach(c => {
+                        c.classList.remove('active');
+                    });
+                    
+                    // 添加当前活动状态
+                    this.classList.add('active');
+                    const tabId = this.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+            
+            // 运行所有测试按钮
+            document.getElementById('run-all-tests').addEventListener('click', function() {
+                const testOutput = document.getElementById('test-output');
+                testOutput.textContent = '开始运行测试...\n';
+                
+                // 重定向console.log到测试输出区域
+                const originalConsoleLog = console.log;
+                console.log = function() {
+                    const args = Array.from(arguments);
+                    const logText = args.map(arg => {
+                        if (typeof arg === 'object') {
+                            return JSON.stringify(arg, null, 2);
+                        }
+                        return String(arg);
+                    }).join(' ');
+                    
+                    testOutput.textContent += logText + '\n';
+                    testOutput.scrollTop = testOutput.scrollHeight;
+                    
+                    // 同时保持原始功能
+                    originalConsoleLog.apply(console, arguments);
+                };
+                
+                // 运行验证脚本
+                try {
+                    // 重置验证脚本中的结果
+                    window.fixVerificationResults = null;
+                    
+                    // 运行测试
+                    const results = runAllTests();
+                    runBoundaryTests();
+                    runPerformanceTest();
+                    
+                    // 显示总结
+                    testOutput.textContent += '\n====================================\n';
+                    testOutput.textContent += `验证总结: ${results.passed}/${results.total} 测试通过\n`;
+                    testOutput.textContent += `状态: ${results.success ? '✅ 所有测试通过！修复工作正常。' : '❌ 测试未通过，需要检查。'}\n`;
+                } catch (error) {
+                    testOutput.textContent += '\n❌ 测试执行出错: ' + error.message + '\n';
+                } finally {
+                    // 恢复console.log
+                    console.log = originalConsoleLog;
+                }
+            });
+            
+            // 快速测试场景点击事件
+            document.querySelectorAll('.scenario-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const score = this.getAttribute('data-score');
+                    const statusElement = this.querySelector('.status');
+                    
+                    // 更新状态为测试中
+                    statusElement.textContent = '测试中';
+                    statusElement.className = 'status pending';
+                    
+                    try {
+                        // 计算结果
+                        const result = window.mobileFix.calculateResults(score);
+                        const formattedPercentile = window.mobileFix.formatPercentile(result.worldPercentile);
+                        const formattedPeople = result.peopleExceededValue.toFixed(2) + '亿';
+                        
+                        // 显示结果
+                        alert(`分数: ${score}\n世界人群占比: ${formattedPercentile}\n超越人数: ${formattedPeople}`);
+                        
+                        // 更新状态为通过
+                        statusElement.textContent = '测试通过';
+                        statusElement.className = 'status passed';
+                    } catch (error) {
+                        // 更新状态为失败
+                        statusElement.textContent = '测试失败';
+                        statusElement.className = 'status failed';
+                        console.error('测试失败:', error);
+                    }
+                });
+            });
+            
+            // 自动填充对比表格的所有数据
+            const fillComparisonTable = function() {
+                const tableBody = document.getElementById('comparison-data');
+                const scores = [0, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 155, 165, 174];
+                
+                // 清空现有内容
+                tableBody.innerHTML = '';
+                
+                // 添加所有分数的结果
+                scores.forEach(score => {
+                    const result = window.mobileFix.calculateResults(score);
+                    const formattedPercentile = window.mobileFix.formatPercentile(result.worldPercentile);
+                    const formattedPeople = result.peopleExceededValue.toFixed(2) + '亿';
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${score}</td>
+                        <td class="highlight">${formattedPercentile}</td>
+                        <td class="highlight">${formattedPeople}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            };
+            
+            // 填充完整的对比表格
+            fillComparisonTable();
+            
+            console.log('验证仪表盘已加载完成');
+        });
+    </script>
+</body>
+</html>

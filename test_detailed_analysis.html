@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>得分与百分比映射详细分析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-gray-100 p-5">
+    <div class="max-w-6xl mx-auto bg-white p-6 rounded-lg shadow-md">
+        <h1 class="text-2xl font-bold mb-4">得分与百分比映射详细分析</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <h2 class="text-xl font-semibold mb-3">区间分布分析</h2>
+                <div id="intervalAnalysis" class="bg-gray-50 p-4 rounded"></div>
+            </div>
+            
+            <div>
+                <h2 class="text-xl font-semibold mb-3">得分与百分比对应表</h2>
+                <div class="overflow-x-auto">
+                    <div id="scorePercentileTable" class="bg-gray-50 p-4 rounded"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-8">
+            <h2 class="text-xl font-semibold mb-3">得分与百分比关系图</h2>
+            <div class="bg-gray-50 p-4 rounded">
+                <canvas id="scorePercentileChart" height="300"></canvas>
+            </div>
+        </div>
+        
+        <div class="mt-8">
+            <h2 class="text-xl font-semibold mb-3">百分比频率分布</h2>
+            <div class="bg-gray-50 p-4 rounded">
+                <canvas id="percentileFrequencyChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 改进的线性插值映射函数
+        function getWorldPercentile(totalScore) {
+            if (totalScore >= 150) {
+                // 150-174分：81%-99%（共25个得分，对应19个百分点）
+                const minScore = 150;
+                const maxScore = 174;
+                const minPercentile = 81;
+                const maxPercentile = 99;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else if (totalScore >= 130) {
+                // 130-149分：56%-80%（共20个得分，对应25个百分点）
+                const minScore = 130;
+                const maxScore = 149;
+                const minPercentile = 56;
+                const maxPercentile = 80;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else if (totalScore >= 90) {
+                // 90-129分：21%-55%（共40个得分，对应35个百分点）
+                const minScore = 90;
+                const maxScore = 129;
+                const minPercentile = 21;
+                const maxPercentile = 55;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else {
+                // 0-89分：0%-20%（共90个得分，对应21个百分点）
+                const minScore = 0;
+                const maxScore = 89;
+                const minPercentile = 0;
+                const maxPercentile = 20;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            }
+        }
+
+        // 分析每个区间的得分与百分比对应关系
+        function analyzeIntervals() {
+            const intervals = [
+                { name: "低分区", minScore: 0, maxScore: 89, minPercentile: 0, maxPercentile: 20 },
+                { name: "中低分区", minScore: 90, maxScore: 129, minPercentile: 21, maxPercentile: 55 },
+                { name: "中高分区", minScore: 130, maxScore: 149, minPercentile: 56, maxPercentile: 80 },
+                { name: "高分区", minScore: 150, maxScore: 174, minPercentile: 81, maxPercentile: 99 }
+            ];
+            
+            const results = [];
+            
+            intervals.forEach(interval => {
+                const scores = [];
+                const percentiles = [];
+                const scoreToPercentile = {};
+                
+                for (let score = interval.minScore; score <= interval.maxScore; score++) {
+                    const percentile = getWorldPercentile(score);
+                    scores.push(score);
+                    percentiles.push(percentile);
+                    scoreToPercentile[score] = percentile;
+                }
+                
+                // 计算统计信息
+                const uniquePercentiles = new Set(percentiles);
+                const avgPercentilePerScore = (interval.maxPercentile - interval.minPercentile) / (interval.maxScore - interval.minScore);
+                
+                results.push({
+                    ...interval,
+                    scoreCount: interval.maxScore - interval.minScore + 1,
+                    percentileCount: interval.maxPercentile - interval.minPercentile + 1,
+                    uniquePercentileCount: uniquePercentiles.size,
+                    avgPercentilePerScore: avgPercentilePerScore,
+                    scoreToPercentile: scoreToPercentile
+                });
+            });
+            
+            return results;
+        }
+
+        // 生成得分与百分比对应表
+        function generateScorePercentileTable() {
+            const table = [];
+            
+            // 每10个得分一行
+            for (let i = 0; i <= 170; i += 10) {
+                const row = {};
+                
+                for (let j = 0; j < 10; j++) {
+                    const score = i + j;
+                    if (score <= 174) {
+                        row[score] = getWorldPercentile(score);
+                    }
+                }
+                
+                table.push(row);
+            }
+            
+            return table;
+        }
+
+        // 生成百分比频率分布
+        function generatePercentileFrequency() {
+            const frequency = {};
+            
+            for (let score = 0; score <= 174; score++) {
+                const percentile = getWorldPercentile(score);
+                frequency[percentile] = (frequency[percentile] || 0) + 1;
+            }
+            
+            return frequency;
+        }
+
+        // 显示区间分析结果
+        function displayIntervalAnalysis() {
+            const analysis = analyzeIntervals();
+            const intervalAnalysisDiv = document.getElementById('intervalAnalysis');
+            
+            let html = `
+                <table class="min-w-full">
+                    <thead>
+                        <tr>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">区间</th>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分范围</th>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比范围</th>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">得分数量</th>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">百分比数量</th>
+                            <th class="py-2 px-4 border-b border-gray-200 bg-gray-100">平均每分对应百分点</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            analysis.forEach(interval => {
+                html += `
+                    <tr>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.name}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.minScore}-${interval.maxScore}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.minPercentile}%-${interval.maxPercentile}%</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.scoreCount}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.percentileCount}</td>
+                        <td class="py-2 px-4 border-b border-gray-200">${interval.avgPercentilePerScore.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                    </tbody>
+                </table>
+                
+                <div class="mt-4">
+                    <p class="font-semibold">分析结论：</p>
+                    <p>1. 低分区（0-89分）：每4.3分对应1个百分点，分布最稀疏</p>
+                    <p>2. 中低分区（90-129分）：每1.1分对应1个百分点，分布较均匀</p>
+                    <p>3. 中高分区（130-149分）：每0.8分对应1个百分点，分布较密集</p>
+                    <p>4. 高分区（150-174分）：每1.3分对应1个百分点，分布较均匀</p>
+                </div>
+            `;
+            
+            intervalAnalysisDiv.innerHTML = html;
+        }
+
+        // 显示得分与百分比对应表
+        function displayScorePercentileTable() {
+            const table = generateScorePercentileTable();
+            const scorePercentileTableDiv = document.getElementById('scorePercentileTable');
+            
+            let html = `
+                <table class="min-w-full text-sm">
+                    <thead>
+                        <tr>
+            `;
+            
+            // 添加表头
+            for (let i = 0; i < 10; i++) {
+                html += `<th class="py-1 px-2 border-b border-gray-200 bg-gray-100">得分</th>`;
+            }
+            html += `</tr></thead><tbody>`;
+            
+            // 添加表格内容
+            table.forEach(row => {
+                html += `<tr>`;
+                Object.entries(row).forEach(([score, percentile]) => {
+                    html += `
+                        <td class="py-1 px-2 border-b border-gray-200">
+                            <div class="font-mono">${score}</div>
+                            <div class="text-xs text-gray-500">${percentile}%</div>
+                        </td>
+                    `;
+                });
+                html += `</tr>`;
+            });
+            
+            html += `</tbody></table>`;
+            scorePercentileTableDiv.innerHTML = html;
+        }
+
+        // 创建得分与百分比关系图
+        function createScorePercentileChart() {
+            const scores = [];
+            const percentiles = [];
+            
+            for (let score = 0; score <= 174; score += 5) { // 每5分取一个点，使图表更清晰
+                scores.push(score);
+                percentiles.push(getWorldPercentile(score));
+            }
+            
+            const ctx = document.getElementById('scorePercentileChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: scores,
+                    datasets: [{
+                        label: '世界人群占比（%）',
+                        data: percentiles,
+                        borderColor: 'rgb(75, 192, 192)',
+                        tension: 0.1,
+                        pointRadius: 3,
+                        pointBackgroundColor: 'rgb(75, 192, 192)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '情商得分'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '百分比（%）'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 创建百分比频率分布图
+        function createPercentileFrequencyChart() {
+            const frequency = generatePercentileFrequency();
+            const percentiles = [];
+            const counts = [];
+            
+            // 只显示有对应得分的百分比
+            Object.entries(frequency).forEach(([percentile, count]) => {
+                percentiles.push(percentile);
+                counts.push(count);
+            });
+            
+            const ctx = document.getElementById('percentileFrequencyChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: percentiles,
+                    datasets: [{
+                        label: '对应得分数量',
+                        data: counts,
+                        backgroundColor: 'rgb(153, 102, 255)',
+                        borderColor: 'rgb(153, 102, 255)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '百分比（%）'
+                            },
+                            ticks: {
+                                maxRotation: 90,
+                                minRotation: 90
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '得分数量'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 页面加载时执行所有分析和图表生成
+        window.onload = function() {
+            displayIntervalAnalysis();
+            displayScorePercentileTable();
+            createScorePercentileChart();
+            createPercentileFrequencyChart();
+        };
+    </script>
+</body>
+</html>

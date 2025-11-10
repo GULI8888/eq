@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>情商测评结果页演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6C2BD9',
+                        secondary: '#8A4FFF',
+                        accent: '#FFD700',
+                        light: '#F5F5F5',
+                        dark: '#333333'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .card-hover {
+                transition: transform 0.3s ease, box-shadow 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            }
+            .progress-bar {
+                transition: width 1.5s ease-in-out;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <!-- 导航栏 -->
+    <nav class="bg-primary text-white shadow-md">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fa fa-heart-o text-2xl mr-2"></i>
+                <span class="text-xl font-bold">EQ情商测评国际版</span>
+            </div>
+            <div class="hidden md:flex space-x-6">
+                <a href="#" class="hover:text-accent transition-colors">首页</a>
+                <a href="#" class="hover:text-accent transition-colors">关于测评</a>
+                <a href="#" class="hover:text-accent transition-colors">常见问题</a>
+                <a href="#" class="hover:text-accent transition-colors">联系我们</a>
+            </div>
+            <div class="md:hidden">
+                <button id="mobile-menu-button" class="text-white focus:outline-none">
+                    <i class="fa fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <!-- 移动端菜单 -->
+        <div id="mobile-menu" class="md:hidden hidden bg-primary pb-4">
+            <div class="container mx-auto px-4 flex flex-col space-y-3">
+                <a href="#" class="hover:text-accent transition-colors">首页</a>
+                <a href="#" class="hover:text-accent transition-colors">关于测评</a>
+                <a href="#" class="hover:text-accent transition-colors">常见问题</a>
+                <a href="#" class="hover:text-accent transition-colors">联系我们</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- 结果概览 -->
+        <section class="mb-10">
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="bg-gradient-to-r from-primary to-secondary p-6 text-white">
+                    <h2 class="text-2xl md:text-3xl font-bold mb-2">测评结果</h2>
+                    <p class="opacity-90">您的情商得分分析</p>
+                </div>
+                
+                <div class="p-6 md:p-8">
+                    <div class="flex flex-col md:flex-row items-center justify-between mb-8">
+                        <div class="text-center md:text-left mb-6 md:mb-0">
+                            <h3 class="text-xl font-semibold text-gray-600 mb-2">您的总体情商得分</h3>
+                            <div class="text-5xl md:text-6xl font-bold text-primary" id="totalScore">120</div>
+                            <p class="text-gray-500 mt-2">满分：174分</p>
+                        </div>
+                        
+                        <div class="w-full md:w-2/3 lg:w-1/2">
+                            <div class="bg-gray-200 rounded-full h-4 mb-2">
+                                <div id="scoreProgressBar" class="bg-gradient-to-r from-primary to-secondary h-4 rounded-full progress-bar" style="width: 69%"></div>
+                            </div>
+                            <div class="flex justify-between text-sm text-gray-500">
+                                <span>0</span>
+                                <span>87</span>
+                                <span>174</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 世界人群占比 -->
+                    <div class="bg-gray-50 rounded-lg p-6 mb-8">
+                        <h3 class="text-xl font-semibold text-gray-700 mb-4">世界人群占比</h3>
+                        
+                        <div class="flex flex-col md:flex-row items-center">
+                            <div class="w-full md:w-1/2 mb-4 md:mb-0">
+                                <div class="relative pt-1">
+                                    <div class="flex mb-2 items-center justify-between">
+                                        <div>
+                                            <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-primary bg-primary bg-opacity-10">
+                                                您的排名
+                                            </span>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="text-xs font-semibold inline-block text-primary" id="worldPercentile">42%</span>
+                                        </div>
+                                    </div>
+                                    <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-gray-200">
+                                        <div id="percentileProgressBar" style="width: 42%" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-primary progress-bar"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="w-full md:w-1/2 flex justify-center">
+                                <div class="relative w-32 h-32">
+                                    <canvas id="percentileChart"></canvas>
+                                    <div class="absolute inset-0 flex items-center justify-center flex-col">
+                                        <span class="text-3xl font-bold text-primary" id="percentileValue">42</span>
+                                        <span class="text-xs text-gray-500">超过世界</span>
+                                        <span class="text-xs text-gray-500">人群百分比</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <p class="text-center text-gray-600 mt-4">
+                            您的情商得分超过了世界上约 <span class="font-semibold text-primary" id="formattedPeopleSurpassed">35.3亿</span> 人
+                        </p>
+                    </div>
+                    
+                    <!-- 情商等级说明 -->
+                    <div class="bg-white rounded-lg border border-gray-200 p-6 mb-8">
+                        <h3 class="text-xl font-semibold text-gray-700 mb-4">情商等级说明</h3>
+                        
+                        <div class="space-y-4">
+                            <div class="flex items-center">
+                                <div class="w-24 text-sm font-medium text-gray-600">您的等级：</div>
+                                <div class="flex-1">
+                                    <span class="inline-block px-3 py-1 rounded-full text-sm font-semibold bg-blue-100 text-blue-800" id="overallLevel">良好</span>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center">
+                                <div class="w-24 text-sm font-medium text-gray-600">等级说明：</div>
+                                <div class="flex-1 text-gray-700" id="levelDescription">
+                                    您具有良好的情绪管理能力，能够较好地理解和控制自己的情绪，同时也能感知他人的情绪状态。
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center">
+                                <div class="w-24 text-sm font-medium text-gray-600">建议：</div>
+                                <div class="flex-1 text-gray-700" id="improvementSuggestion">
+                                    可以进一步提升情绪调节能力和同理心，学习更有效的沟通技巧，这将帮助您在人际关系和职业发展中取得更大成功。
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 各维度得分 -->
+                    <h3 class="text-xl font-semibold text-gray-700 mb-4">各维度得分</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <!-- 维度1 -->
+                        <div class="bg-white rounded-lg border border-gray-200 p-6 card-hover">
+                            <div class="flex justify-between items-center mb-4">
+                                <h4 class="font-semibold text-gray-700">情绪认知</h4>
+                                <span class="text-lg font-bold text-primary" id="dimension1Score">28/36</span>
+                            </div>
+                            <div class="bg-gray-200 rounded-full h-3 mb-2">
+                                <div class="bg-primary h-3 rounded-full" style="width: 78%"></div>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-500">
+                                <span>0</span>
+                                <span>18</span>
+                                <span>36</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-3" id="dimension1Desc">
+                                您对自己和他人情绪的认知能力良好，能够准确识别不同的情绪状态。
+                            </p>
+                        </div>
+                        
+                        <!-- 维度2 -->
+                        <div class="bg-white rounded-lg border border-gray-200 p-6 card-hover">
+                            <div class="flex justify-between items-center mb-4">
+                                <h4 class="font-semibold text-gray-700">情绪管理</h4>
+                                <span class="text-lg font-bold text-primary" id="dimension2Score">22/35</span>
+                            </div>
+                            <div class="bg-gray-200 rounded-full h-3 mb-2">
+                                <div class="bg-primary h-3 rounded-full" style="width: 63%"></div>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-500">
+                                <span>0</span>
+                                <span>17</span>
+                                <span>35</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-3" id="dimension2Desc">
+                                您在情绪管理方面表现中等，有一定的情绪调节能力，但在压力下可能需要更好的应对策略。
+                            </p>
+                        </div>
+                        
+                        <!-- 维度3 -->
+                        <div class="bg-white rounded-lg border border-gray-200 p-6 card-hover">
+                            <div class="flex justify-between items-center mb-4">
+                                <h4 class="font-semibold text-gray-700">情绪表达</h4>
+                                <span class="text-lg font-bold text-primary" id="dimension3Score">25/45</span>
+                            </div>
+                            <div class="bg-gray-200 rounded-full h-3 mb-2">
+                                <div class="bg-primary h-3 rounded-full" style="width: 56%"></div>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-500">
+                                <span>0</span>
+                                <span>22</span>
+                                <span>45</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-3" id="dimension3Desc">
+                                您的情绪表达能力一般，有时可能难以用恰当的方式表达自己的情感和需求。
+                            </p>
+                        </div>
+                        
+                        <!-- 维度4 -->
+                        <div class="bg-white rounded-lg border border-gray-200 p-6 card-hover">
+                            <div class="flex justify-between items-center mb-4">
+                                <h4 class="font-semibold text-gray-700">社交技能</h4>
+                                <span class="text-lg font-bold text-primary" id="dimension4Score">20/20</span>
+                            </div>
+                            <div class="bg-gray-200 rounded-full h-3 mb-2">
+                                <div class="bg-primary h-3 rounded-full" style="width: 100%"></div>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-500">
+                                <span>0</span>
+                                <span>10</span>
+                                <span>20</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-3" id="dimension4Desc">
+                                您拥有出色的社交技能，善于建立和维护人际关系，在团队中能够有效沟通和协作。
+                            </p>
+                        </div>
+                        
+                        <!-- 维度5 -->
+                        <div class="bg-white rounded-lg border border-gray-200 p-6 card-hover md:col-span-2">
+                            <div class="flex justify-between items-center mb-4">
+                                <h4 class="font-semibold text-gray-700">自我激励</h4>
+                                <span class="text-lg font-bold text-primary" id="dimension5Score">15/38</span>
+                            </div>
+                            <div class="bg-gray-200 rounded-full h-3 mb-2">
+                                <div class="bg-primary h-3 rounded-full" style="width: 39%"></div>
+                            </div>
+                            <div class="flex justify-between text-xs text-gray-500">
+                                <span>0</span>
+                                <span>19</span>
+                                <span>38</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-3" id="dimension5Desc">
+                                您的自我激励能力有待提高，在面对挑战和困难时可能需要更强的内在动力和坚持精神。
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- 雷达图 -->
+                    <div class="bg-white rounded-lg border border-gray-200 p-6 mb-8">
+                        <h3 class="text-xl font-semibold text-gray-700 mb-4">情商维度雷达图</h3>
+                        <div class="flex justify-center">
+                            <div class="w-full max-w-md">
+                                <canvas id="radarChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 个性化建议 -->
+                    <div class="bg-white rounded-lg border border-gray-200 p-6">
+                        <h3 class="text-xl font-semibold text-gray-700 mb-4">个性化提升建议</h3>
+                        
+                        <div class="space-y-4">
+                            <div class="flex">
+                                <div class="flex-shrink-0 h-10 w-10 rounded-full bg-primary bg-opacity-10 flex items-center justify-center text-primary">
+                                    <i class="fa fa-lightbulb-o"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h4 class="text-lg font-medium text-gray-900">情绪管理方面</h4>
+                                    <p class="mt-1 text-gray-600">
+                                        尝试学习正念冥想技巧，每天花10-15分钟专注于呼吸，这有助于提高情绪调节能力和压力应对能力。
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex">
+                                <div class="flex-shrink-0 h-10 w-10 rounded-full bg-primary bg-opacity-10 flex items-center justify-center text-primary">
+                                    <i class="fa fa-comments"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h4 class="text-lg font-medium text-gray-900">情绪表达方面</h4>
+                                    <p class="mt-1 text-gray-600">
+                                        练习使用"我感受"陈述来表达情绪，例如"当你...时，我感到..."，这有助于更清晰、更建设性地表达自己的情感。
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex">
+                                <div class="flex-shrink-0 h-10 w-10 rounded-full bg-primary bg-opacity-10 flex items-center justify-center text-primary">
+                                    <i class="fa fa-trophy"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h4 class="text-lg font-medium text-gray-900">自我激励方面</h4>
+                                    <p class="mt-1 text-gray-600">
+                                        设定SMART目标（具体、可衡量、可实现、相关、有时限），并将大目标分解为小步骤，每完成一步就给自己适当的奖励。
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 分享和行动按钮 -->
+        <section class="mb-10">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-xl font-semibold text-gray-700 mb-6">分享您的结果</h3>
+                
+                <div class="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4">
+                    <button class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center">
+                        <i class="fa fa-weixin mr-2"></i> 分享到微信
+                    </button>
+                    
+                    <button class="flex-1 bg-blue-400 hover:bg-blue-500 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center">
+                        <i class="fa fa-weibo mr-2"></i> 分享到微博
+                    </button>
+                    
+                    <button class="flex-1 bg-gray-800 hover:bg-gray-900 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center">
+                        <i class="fa fa-download mr-2"></i> 保存报告
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 推荐内容 -->
+        <section>
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">提升情商的推荐资源</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 推荐书籍 -->
+                <div class="bg-white rounded-lg shadow-md overflow-hidden card-hover">
+                    <div class="h-48 bg-gray-200 flex items-center justify-center">
+                        <i class="fa fa-book text-5xl text-gray-400"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2">推荐书籍</h3>
+                        <p class="text-gray-600 mb-4">精选的情商提升书籍，帮助您系统学习情商知识和技能。</p>
+                        <a href="#" class="text-primary hover:text-secondary font-medium flex items-center">
+                            查看推荐 <i class="fa fa-arrow-right ml-2"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- 在线课程 -->
+                <div class="bg-white rounded-lg shadow-md overflow-hidden card-hover">
+                    <div class="h-48 bg-gray-200 flex items-center justify-center">
+                        <i class="fa fa-graduation-cap text-5xl text-gray-400"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2">在线课程</h3>
+                        <p class="text-gray-600 mb-4">专业的情商培训课程，由资深心理学专家授课。</p>
+                        <a href="#" class="text-primary hover:text-secondary font-medium flex items-center">
+                            浏览课程 <i class="fa fa-arrow-right ml-2"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- 一对一辅导 -->
+                <div class="bg-white rounded-lg shadow-md overflow-hidden card-hover">
+                    <div class="h-48 bg-gray-200 flex items-center justify-center">
+                        <i class="fa fa-user text-5xl text-gray-400"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2">一对一辅导</h3>
+                        <p class="text-gray-600 mb-4">个性化的情商辅导服务，针对您的具体情况提供专业指导。</p>
+                        <a href="#" class="text-primary hover:text-secondary font-medium flex items-center">
+                            了解更多 <i class="fa fa-arrow-right ml-2"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-800 text-white py-10 mt-10">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">EQ情商测评国际版</h3>
+                    <p class="text-gray-400">
+                        基于欧洲流行的33题国际标准版，科学评估您的情商水平，提供专业分析和提升建议。
+                    </p>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">快速链接</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">首页</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">关于测评</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">常见问题</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">联系我们</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">资源中心</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">情商知识</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">推荐书籍</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">在线课程</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">专家观点</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">联系我们</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li class="flex items-center">
+                            <i class="fa fa-envelope mr-2"></i> contact@eqassessment.com
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa fa-phone mr-2"></i> +86 123 4567 8901
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa fa-map-marker mr-2"></i> 北京市朝阳区科技园区88号
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
+                <p class="text-gray-400 text-sm mb-4 md:mb-0">
+                    &copy; 2025 EQ情商测评国际版 - 版权所有 SCL量子心理研究院
+                </p>
+                
+                <div class="flex space-x-4">
+                    <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                        <i class="fa fa-weixin text-xl"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                        <i class="fa fa-weibo text-xl"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                        <i class="fa fa-qq text-xl"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                        <i class="fa fa-linkedin text-xl"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 移动端菜单切换
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // 格式化数字
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+
+        // 生成随机测试数据
+        function generateRandomScores() {
+            // 模拟各维度得分
+            const dimension1 = Math.floor(Math.random() * 37); // 0-36
+            const dimension2 = Math.floor(Math.random() * 36); // 0-35
+            const dimension3 = Math.floor(Math.random() * 46); // 0-45
+            const dimension4 = Math.floor(Math.random() * 21); // 0-20
+            const dimension5 = Math.floor(Math.random() * 39); // 0-38
+            
+            const totalScore = dimension1 + dimension2 + dimension3 + dimension4 + dimension5;
+            
+            return {
+                dimension1,
+                dimension2,
+                dimension3,
+                dimension4,
+                dimension5,
+                totalScore
+            };
+        }
+
+        // 获取世界人群占比
+        function getWorldPercentile(totalScore) {
+            if (totalScore >= 150) {
+                // 150-174分：81%-99%（共25个得分，对应19个百分点）
+                const minScore = 150;
+                const maxScore = 174;
+                const minPercentile = 81;
+                const maxPercentile = 99;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else if (totalScore >= 130) {
+                // 130-149分：56%-80%（共20个得分，对应25个百分点）
+                const minScore = 130;
+                const maxScore = 149;
+                const minPercentile = 56;
+                const maxPercentile = 80;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else if (totalScore >= 90) {
+                // 90-129分：21%-55%（共40个得分，对应35个百分点）
+                const minScore = 90;
+                const maxScore = 129;
+                const minPercentile = 21;
+                const maxPercentile = 55;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            } else {
+                // 0-89分：0%-20%（共90个得分，对应21个百分点）
+                const minScore = 0;
+                const maxScore = 89;
+                const minPercentile = 0;
+                const maxPercentile = 20;
+                const scoreRange = maxScore - minScore;
+                const percentileRange = maxPercentile - minPercentile;
+                
+                const exactPercentile = minPercentile + ((totalScore - minScore) / scoreRange) * percentileRange;
+                const percentileValue = Math.round(exactPercentile);
+                
+                return Math.min(maxPercentile, percentileValue);
+            }
+        }
+
+        // 获取情商等级
+        function getEQLevel(totalScore) {
+            if (totalScore >= 150) {
+                return {
+                    level: "极高",
+                    description: "您具有极高的情商水平，能够出色地管理自己的情绪，理解他人的情感，并在各种社交场合中表现得体。",
+                    suggestion: "继续保持您的优势，同时可以帮助他人提升情商，成为团队中的情绪领导者。"
+                };
+            } else if (totalScore >= 130) {
+                return {
+                    level: "优秀",
+                    description: "您的情商水平优秀，能够很好地识别和管理自己的情绪，具备良好的人际交往能力。",
+                    suggestion: "可以进一步提升在高压环境下的情绪调节能力，这将使您在职业生涯中更具竞争力。"
+                };
+            } else if (totalScore >= 90) {
+                return {
+                    level: "良好",
+                    description: "您具有良好的情绪管理能力，能够较好地理解和控制自己的情绪，同时也能感知他人的情绪状态。",
+                    suggestion: "可以进一步提升情绪调节能力和同理心，学习更有效的沟通技巧，这将帮助您在人际关系和职业发展中取得更大成功。"
+                };
+            } else {
+                return {
+                    level: "有待提高",
+                    description: "您的情商水平有待提高，在情绪识别、管理和表达方面可能需要更多的学习和实践。",
+                    suggestion: "建议系统学习情商知识，通过实践和反馈不断提升自己的情绪管理能力和社交技能。"
+                };
+            }
+        }
+
+        // 获取各维度描述
+        function getDimensionDescription(dimension, score, maxScore) {
+            const percentage = (score / maxScore) * 100;
+            const dimensionNames = ["情绪认知", "情绪管理", "情绪表达", "社交技能", "自我激励"];
+            const maxScores = [36, 35, 45, 20, 38];
+            
+            if (percentage >= 80) {
+                return `您在${dimensionNames[dimension]}方面表现出色，具有很强的${dimensionNames[dimension]}能力。`;
+            } else if (percentage >= 60) {
+                return `您在${dimensionNames[dimension]}方面表现良好，能够有效地进行${dimensionNames[dimension]}。`;
+            } else if (percentage >= 40) {
+                return `您在${dimensionNames[dimension]}方面表现中等，有一定的${dimensionNames[dimension]}能力，但仍有提升空间。`;
+            } else {
+                return `您在${dimensionNames[dimension]}方面有待提高，建议加强学习和实践以提升这方面的能力。`;
+            }
+        }
+
+        // 初始化页面数据
+        function initializePage() {
+            // 生成随机测试数据
+            const scores = generateRandomScores();
+            
+            // 更新总分
+            document.getElementById('totalScore').textContent = scores.totalScore;
+            
+            // 更新进度条
+            const scorePercentage = (scores.totalScore / 174) * 100;
+            document.getElementById('scoreProgressBar').style.width = `${scorePercentage}%`;
+            
+            // 计算世界人群占比
+            const percentile = getWorldPercentile(scores.totalScore);
+            document.getElementById('worldPercentile').textContent = `${percentile}%`;
+            document.getElementById('percentileProgressBar').style.width = `${percentile}%`;
+            document.getElementById('percentileValue').textContent = percentile;
+            
+            // 计算超越的人口数量
+            const globalPopulation = 8400000000;
+            const peopleSurpassed = Math.round((percentile / 100) * globalPopulation);
+            const formattedPeopleSurpassed = formatNumber(peopleSurpassed);
+            document.getElementById('formattedPeopleSurpassed').textContent = formattedPeopleSurpassed;
+            
+            // 更新情商等级
+            const eqLevel = getEQLevel(scores.totalScore);
+            document.getElementById('overallLevel').textContent = eqLevel.level;
+            document.getElementById('levelDescription').textContent = eqLevel.description;
+            document.getElementById('improvementSuggestion').textContent = eqLevel.suggestion;
+            
+            // 更新各维度得分
+            const maxScores = [36, 35, 45, 20, 38];
+            const dimensionElements = [
+                { score: 'dimension1Score', desc: 'dimension1Desc' },
+                { score: 'dimension2Score', desc: 'dimension2Desc' },
+                { score: 'dimension3Score', desc: 'dimension3Desc' },
+                { score: 'dimension4Score', desc: 'dimension4Desc' },
+                { score: 'dimension5Score', desc: 'dimension5Desc' }
+            ];
+            
+            for (let i = 0; i < 5; i++) {
+                const dimensionScore = scores[`dimension${i+1}`];
+                document.getElementById(dimensionElements[i].score).textContent = `${dimensionScore}/${maxScores[i]}`;
+                document.getElementById(dimensionElements[i].desc).textContent = getDimensionDescription(i, dimensionScore, maxScores[i]);
+            }
+            
+            // 创建雷达图
+            createRadarChart(scores);
+            
+            // 创建百分比环形图
+            createPercentileChart(percentile);
+        }
+
+        // 创建雷达图
+        function createRadarChart(scores) {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            
+            // 计算各维度百分比
+            const dimensionPercentages = [
+                (scores.dimension1 / 36) * 100,
+                (scores.dimension2 / 35) * 100,
+                (scores.dimension3 / 45) * 100,
+                (scores.dimension4 / 20) * 100,
+                (scores.dimension5 / 38) * 100
+            ];
+            
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['情绪认知', '情绪管理', '情绪表达', '社交技能', '自我激励'],
+                    datasets: [{
+                        label: '您的得分',
+                        data: dimensionPercentages,
+                        backgroundColor: 'rgba(108, 43, 217, 0.2)',
+                        borderColor: 'rgba(108, 43, 217, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(108, 43, 217, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(108, 43, 217, 1)'
+                    }]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            angleLines: {
+                                display: true
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        // 创建百分比环形图
+        function createPercentileChart(percentile) {
+            const ctx = document.getElementById('percentileChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [percentile, 100 - percentile],
+                        backgroundColor: [
+                            'rgba(108, 43, 217, 0.8)',
+                            'rgba(200, 200, 200, 0.2)'
+                        ],
+                        borderWidth: 0,
+                        cutout: '80%'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('load', initializePage);
+    </script>
+</body>
+</html>

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>移动端精确百分比计算测试</title>
+  <script src="data.js"></script>
+  <style>
+    /* 基础样式 */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      margin: 0;
+      padding: 10px;
+      background-color: #f5f5f5;
+      color: #333;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: white;
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 480px) {
+      body {
+        padding: 5px;
+      }
+      .container {
+        padding: 10px;
+        border-radius: 8px;
+      }
+    }
+    h1 {
+      color: #6c2bd9;
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 24px;
+    }
+    .test-section {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+      margin-bottom: 10px;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #6c2bd9;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      transition: background-color 0.3s;
+    }
+    button:hover {
+      background-color: #5a20b5;
+    }
+    .result-section {
+      background-color: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+    .result-item {
+      margin-bottom: 10px;
+      padding: 10px;
+      background-color: white;
+      border-radius: 6px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+    .result-label {
+      font-weight: bold;
+      color: #555;
+    }
+    .result-value {
+      color: #6c2bd9;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .reference-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 14px;
+      overflow-x: auto;
+      display: block;
+      white-space: nowrap;
+    }
+    .reference-table th, .reference-table td {
+      padding: 8px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+      min-width: 80px;
+    }
+    
+    @media (max-width: 480px) {
+      .reference-table {
+        font-size: 12px;
+      }
+      .reference-table th, .reference-table td {
+        padding: 6px 4px;
+        min-width: 70px;
+      }
+    }
+    .reference-table th {
+      background-color: #6c2bd9;
+      color: white;
+    }
+    .reference-table tr:nth-child(even) {
+      background-color: #f2f2f2;
+    }
+    .mobile-preview {
+      border: 2px solid #6c2bd9;
+      border-radius: 24px;
+      padding: 10px;
+      margin: 20px 0;
+      max-width: 375px;
+      margin-left: auto;
+      margin-right: auto;
+      background-color: white;
+      box-shadow: 0 8px 16px rgba(108, 43, 217, 0.1);
+    }
+    
+    @media (max-width: 480px) {
+      .mobile-preview {
+        border-width: 1px;
+        padding: 8px;
+        max-width: 100%;
+      }
+    }
+    .mobile-preview h3 {
+      text-align: center;
+      color: #6c2bd9;
+      margin-bottom: 15px;
+    }
+    .mobile-result {
+      background-color: #f8f9fa;
+      padding: 15px;
+      border-radius: 10px;
+    }
+    .mobile-score {
+      text-align: center;
+      font-size: 28px;
+      font-weight: bold;
+      color: #6c2bd9;
+      margin-bottom: 15px;
+    }
+    .mobile-percentile {
+      background-color: #e9d8fd;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .mobile-people {
+      background-color: #e9d8fd;
+      padding: 10px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>移动端精确百分比计算测试</h1>
+    
+    <div class="test-section">
+      <label for="score-input">输入情商测试分数（55-174）：</label>
+      <input type="number" id="score-input" min="55" max="174" value="120">
+      <button id="calculate-btn">计算百分比和超越人数</button>
+    </div>
+    
+    <div class="result-section">
+      <h3>计算结果</h3>
+      <div class="result-item">
+        <div class="result-label">输入分数：</div>
+        <div class="result-value" id="input-score"></div>
+      </div>
+      <div class="result-item">
+        <div class="result-label">世界人群占比：</div>
+        <div class="result-value" id="calculated-percentile"></div>
+      </div>
+      <div class="result-item">
+        <div class="result-label">超越人数：</div>
+        <div class="result-value" id="calculated-people"></div>
+      </div>
+    </div>
+    
+    <!-- 移动端预览 -->
+    <div class="mobile-preview">
+      <h3>移动端预览效果</h3>
+      <div class="mobile-result">
+        <div class="mobile-score" id="mobile-score"></div>
+        <div class="mobile-percentile">
+          <div class="result-label">世界人群占比：</div>
+          <div class="result-value" id="mobile-percentile"></div>
+        </div>
+        <div class="mobile-people">
+          <div class="result-label">超越人数：</div>
+          <div class="result-value" id="mobile-people"></div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 参考数据表格 -->
+    <h3>参考数据验证</h3>
+    <table class="reference-table">
+      <thead>
+        <tr>
+          <th>分数范围</th>
+          <th>百分比</th>
+          <th>超越人数(亿)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>≥174</td>
+          <td>99.99%</td>
+          <td>83.99</td>
+        </tr>
+        <tr>
+          <td>≥165</td>
+          <td>99.90%</td>
+          <td>83.91</td>
+        </tr>
+        <tr>
+          <td>≥150</td>
+          <td>98.00%</td>
+          <td>82.32</td>
+        </tr>
+        <tr>
+          <td>≥130</td>
+          <td>85.00%</td>
+          <td>71.40</td>
+        </tr>
+        <tr>
+          <td>≥110</td>
+          <td>60.00%</td>
+          <td>50.40</td>
+        </tr>
+        <tr>
+          <td>≥90</td>
+          <td>35.00%</td>
+          <td>29.40</td>
+        </tr>
+        <tr>
+          <td>≥70</td>
+          <td>15.00%</td>
+          <td>12.60</td>
+        </tr>
+        <tr>
+          <td>≥55</td>
+          <td>5.00%</td>
+          <td>4.20</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // 精确计算百分比和超越人数的函数
+    function calculatePrecisePercentile(score) {
+      // 确保分数在有效范围内
+      score = Math.max(55, Math.min(174, score));
+      
+      // 获取精确映射数据
+      const mapping = assessmentData.resultAnalysis.precisePercentileMapping;
+      
+      let percentileValue = 0;
+      let peopleExceededValue = 0;
+      
+      // 确保映射数据存在
+      if (!mapping || mapping.length === 0) {
+        return {
+          percentile: '50.000%',
+          peopleExceeded: '42.00亿'
+        };
+      }
+      
+      // 查找当前得分对应的百分比和超越人数
+      let found = false;
+      
+      // 先检查是否有精确匹配的最高分
+      const highestRange = mapping[0];
+      if (score >= highestRange.minScore) {
+        percentileValue = highestRange.percentile;
+        peopleExceededValue = highestRange.peopleExceeded;
+        found = true;
+      } else {
+        // 遍历查找得分所在区间
+        for (let i = 0; i < mapping.length - 1; i++) {
+          const lowerRange = mapping[i + 1]; // 分数较低的区间
+          const upperRange = mapping[i];     // 分数较高的区间
+          
+          if (score >= lowerRange.minScore && score < upperRange.minScore) {
+            // 对于两个映射点之间的分数，使用线性插值
+            const scoreRange = upperRange.minScore - lowerRange.minScore;
+            const percentileRange = upperRange.percentile - lowerRange.percentile;
+            const peopleExceededRange = upperRange.peopleExceeded - lowerRange.peopleExceeded;
+            
+            const scorePosition = score - lowerRange.minScore;
+            const percentilePosition = (scorePosition / scoreRange) * percentileRange;
+            const peopleExceededPosition = (scorePosition / scoreRange) * peopleExceededRange;
+            
+            percentileValue = lowerRange.percentile + percentilePosition;
+            peopleExceededValue = lowerRange.peopleExceeded + peopleExceededPosition;
+            found = true;
+            break;
+          }
+        }
+      }
+      
+      // 如果没有找到匹配的区间（可能是低于最低分）
+      if (!found && mapping.length > 0) {
+        const lowestRange = mapping[mapping.length - 1];
+        percentileValue = lowestRange.percentile;
+        peopleExceededValue = lowestRange.peopleExceeded;
+      }
+      
+      // 确保精确到0.001%
+      percentileValue = parseFloat(percentileValue.toFixed(3));
+      const formattedPercentile = percentileValue + '%';
+      
+      // 格式化人数显示（直接使用亿为单位）
+      let formattedPeople;
+      if (peopleExceededValue >= 100) {
+        formattedPeople = peopleExceededValue.toFixed(2) + '亿';
+      } else if (peopleExceededValue >= 10) {
+        formattedPeople = peopleExceededValue.toFixed(1) + '亿';
+      } else {
+        formattedPeople = peopleExceededValue.toFixed(2) + '亿';
+      }
+      
+      return {
+        percentile: formattedPercentile,
+        peopleExceeded: formattedPeople,
+        rawPercentile: percentileValue,
+        rawPeopleExceeded: peopleExceededValue
+      };
+    }
+    
+    // 更新显示结果
+    function updateResults(score) {
+      const result = calculatePrecisePercentile(score);
+      
+      // 更新结果显示
+      document.getElementById('input-score').textContent = score;
+      document.getElementById('calculated-percentile').textContent = result.percentile;
+      document.getElementById('calculated-people').textContent = result.peopleExceeded;
+      
+      // 更新移动端预览
+      document.getElementById('mobile-score').textContent = score;
+      document.getElementById('mobile-percentile').textContent = result.percentile;
+      document.getElementById('mobile-people').textContent = result.peopleExceeded;
+    }
+    
+    // 初始化页面
+    document.addEventListener('DOMContentLoaded', function() {
+      const scoreInput = document.getElementById('score-input');
+      const calculateBtn = document.getElementById('calculate-btn');
+      
+      // 初始计算
+      updateResults(parseInt(scoreInput.value));
+      
+      // 计算按钮点击事件
+      calculateBtn.addEventListener('click', function() {
+        const score = parseInt(scoreInput.value);
+        if (isNaN(score) || score < 55 || score > 174) {
+          alert('请输入有效的分数（55-174）');
+          return;
+        }
+        updateResults(score);
+      });
+      
+      // 输入框变化事件
+      scoreInput.addEventListener('change', function() {
+        const score = parseInt(scoreInput.value);
+        if (!isNaN(score) && score >= 55 && score <= 174) {
+          updateResults(score);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>精确计算验证工具</title>
+  <script src="data.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background-color: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #6c2bd9;
+      text-align: center;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #6c2bd9;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+    .pass {
+      color: green;
+      font-weight: bold;
+    }
+    .fail {
+      color: red;
+      font-weight: bold;
+    }
+    .test-section {
+      margin: 20px 0;
+      padding: 15px;
+      background-color: #f0f0f0;
+      border-radius: 8px;
+    }
+    button {
+      background-color: #6c2bd9;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background-color: #5a20b5;
+    }
+    .summary {
+      margin-top: 20px;
+      padding: 15px;
+      background-color: #e9f7fe;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>精确计算验证工具</h1>
+    <
+    <div class="test-section">
+      <h2>测试参数</h2>
+      <button id="run-all-tests">运行所有测试</button>
+      <button id="test-specific-score">测试特定分数段</button>
+    </div>
+    
+    <div class="summary">
+      <h2>测试结果摘要>
+      <p id="test-summary">点击运行测试按钮开始验证...</p>
+    </div>
+    
+    <table id="test-results">
+      <thead>
+        <tr>
+          <th>测试分数</th>
+          <th>计算百分比</th>
+          <th>期望百分比范围</th>
+          <th>计算超越人数(亿)</th>
+          <th>期望超越人数范围(亿)</th>
+          <th>测试结果</th>
+        </tr>
+      </thead>
+      <tbody id="test-results-body">
+        <!-- 测试结果将在这里动态生成 -->
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // 从data.js中获取精确映射数据
+    const mapping = assessmentData.resultAnalysis.precisePercentileMapping;
+    
+    // 测试分数点
+    const testScores = [
+      { score: 174, minPercentile: 99.99, maxPercentile: 99.99, minPeople: 83.99, maxPeople: 83.99 },
+      { score: 170, minPercentile: 99.95, maxPercentile: 99.98, minPeople: 83.96, maxPeople: 83.98 },
+      { score: 165, minPercentile: 99.90, maxPercentile: 99.90, minPeople: 83.91, maxPeople: 83.91 },
+      { score: 160, minPercentile: 99.5, maxPercentile: 99.8, minPeople: 83.58, maxPeople: 83.83 },
+      { score: 150, minPercentile: 98.00, maxPercentile: 98.00, minPeople: 82.32, maxPeople: 82.32 },
+      { score: 145, minPercentile: 96.0, maxPercentile: 97.0, minPeople: 80.64, maxPeople: 81.48 },
+      { score: 140, minPercentile: 93.0, maxPercentile: 95.0, minPeople: 78.12, maxPeople: 79.80 },
+      { score: 135, minPercentile: 89.0, maxPercentile: 92.0, minPeople: 74.76, maxPeople: 77.28 },
+      { score: 130, minPercentile: 85.00, maxPercentile: 85.00, minPeople: 71.40, maxPeople: 71.40 },
+      { score: 125, minPercentile: 78.0, maxPercentile: 82.0, minPeople: 65.52, maxPeople: 68.88 },
+      { score: 120, minPercentile: 70.0, maxPercentile: 75.0, minPeople: 58.80, maxPeople: 63.00 },
+      { score: 115, minPercentile: 65.0, maxPercentile: 69.0, minPeople: 54.60, maxPeople: 57.96 },
+      { score: 110, minPercentile: 60.00, maxPercentile: 60.00, minPeople: 50.40, maxPeople: 50.40 },
+      { score: 105, minPercentile: 53.0, maxPercentile: 57.0, minPeople: 44.52, maxPeople: 47.88 },
+      { score: 100, minPercentile: 46.0, maxPercentile: 50.0, minPeople: 38.64, maxPeople: 42.00 },
+      { score: 95, minPercentile: 40.0, maxPercentile: 44.0, minPeople: 33.60, maxPeople: 36.96 },
+      { score: 90, minPercentile: 35.00, maxPercentile: 35.00, minPeople: 29.40, maxPeople: 29.40 },
+      { score: 85, minPercentile: 28.0, maxPercentile: 32.0, minPeople: 23.52, maxPeople: 26.88 },
+      { score: 80, minPercentile: 22.0, maxPercentile: 26.0, minPeople: 18.48, maxPeople: 21.84 },
+      { score: 75, minPercentile: 17.0, maxPercentile: 20.0, minPeople: 14.28, maxPeople: 16.80 },
+      { score: 70, minPercentile: 15.00, maxPercentile: 15.00, minPeople: 12.60, maxPeople: 12.60 },
+      { score: 65, minPercentile: 10.0, maxPercentile: 13.0, minPeople: 8.40, maxPeople: 10.92 },
+      { score: 60, minPercentile: 7.0, maxPercentile: 9.0, minPeople: 5.88, maxPeople: 7.56 },
+      { score: 55, minPercentile: 5.00, maxPercentile: 5.00, minPeople: 4.20, maxPeople: 4.20 }
+    ];
+    
+    // 精确计算百分比和超越人数的函数
+    function calculatePrecisePercentile(score) {
+      // 确保分数在有效范围内
+      score = Math.max(55, Math.min(174, score));
+      
+      let percentileValue = 0;
+      let peopleExceededValue = 0;
+      
+      // 确保映射数据存在
+      if (!mapping || mapping.length === 0) {
+        return {
+          percentile: 50.000,
+          peopleExceeded: 42.0,
+          error: '无映射数据'
+        };
+      }
+      
+      // 查找当前得分对应的百分比和超越人数
+      let found = false;
+      
+      // 先检查是否有精确匹配的最高分
+      const highestRange = mapping[0];
+      if (score >= highestRange.minScore) {
+        percentileValue = highestRange.percentile;
+        peopleExceededValue = highestRange.peopleExceeded;
+        found = true;
+      } else {
+        // 遍历查找得分所在区间
+        for (let i = 0; i < mapping.length - 1; i++) {
+          const lowerRange = mapping[i + 1]; // 分数较低的区间
+          const upperRange = mapping[i];     // 分数较高的区间
+          
+          if (score >= lowerRange.minScore && score < upperRange.minScore) {
+            // 对于两个映射点之间的分数，使用线性插值
+            const scoreRange = upperRange.minScore - lowerRange.minScore;
+            const percentileRange = upperRange.percentile - lowerRange.percentile;
+            const peopleExceededRange = upperRange.peopleExceeded - lowerRange.peopleExceeded;
+            
+            const scorePosition = score - lowerRange.minScore;
+            const percentilePosition = (scorePosition / scoreRange) * percentileRange;
+            const peopleExceededPosition = (scorePosition / scoreRange) * peopleExceededRange;
+            
+            percentileValue = lowerRange.percentile + percentilePosition;
+            peopleExceededValue = lowerRange.peopleExceeded + peopleExceededPosition;
+            found = true;
+            break;
+          }
+        }
+      }
+      
+      // 如果没有找到匹配的区间（可能是低于最低分）
+      if (!found && mapping.length > 0) {
+        const lowestRange = mapping[mapping.length - 1];
+        percentileValue = lowestRange.percentile;
+        peopleExceededValue = lowestRange.peopleExceeded;
+      }
+      
+      // 确保精确到0.001%
+      percentileValue = parseFloat(percentileValue.toFixed(3));
+      
+      return {
+        percentile: percentileValue,
+        peopleExceeded: peopleExceededValue
+      };
+    }
+    
+    // 运行单个测试
+    function runTest(testScore) {
+      const result = calculatePrecisePercentile(testScore.score);
+      
+      // 验证结果
+      const percentilePass = result.percentile >= testScore.minPercentile && result.percentile <= testScore.maxPercentile;
+      const peoplePass = result.peopleExceeded >= testScore.minPeople && result.peopleExceeded <= testScore.maxPeople;
+      const testPass = percentilePass && peoplePass;
+      
+      // 创建结果行
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${testScore.score}</td>
+        <td>${result.percentile.toFixed(3)}%</td>
+        <td>${testScore.minPercentile}% - ${testScore.maxPercentile}%</td>
+        <td>${result.peopleExceeded.toFixed(3)}</td>
+        <td>${testScore.minPeople} - ${testScore.maxPeople}</td>
+        <td class="${testPass ? 'pass' : 'fail'}">${testPass ? '通过' : '失败'}</td>
+      `;
+      
+      // 如果失败，添加错误信息
+      if (!testPass) {
+        const errorCell = document.createElement('td');
+        errorCell.colSpan = 6;
+        errorCell.className = 'fail';
+        let errorMsg = '';
+        if (!percentilePass) {
+          errorMsg += `百分比错误: ${result.percentile.toFixed(3)}% 不在 ${testScore.minPercentile}% - ${testScore.maxPercentile}% 范围内; `;
+        }
+        if (!peoplePass) {
+          errorMsg += `人数错误: ${result.peopleExceeded.toFixed(3)}亿 不在 ${testScore.minPeople}亿 - ${testScore.maxPeople}亿 范围内`;
+        }
+        errorCell.textContent = errorMsg;
+        row.appendChild(errorCell);
+      }
+      
+      return { row, pass: testPass };
+    }
+    
+    // 运行所有测试
+    function runAllTests() {
+      const resultsBody = document.getElementById('test-results-body');
+      resultsBody.innerHTML = '';
+      
+      let passCount = 0;
+      let failCount = 0;
+      
+      // 按分数降序排序测试用例
+      const sortedTests = [...testScores].sort((a, b) => b.score - a.score);
+      
+      sortedTests.forEach(test => {
+        const result = runTest(test);
+        resultsBody.appendChild(result.row);
+        if (result.pass) {
+          passCount++;
+        } else {
+          failCount++;
+        }
+      });
+      
+      // 更新摘要
+      const summary = document.getElementById('test-summary');
+      summary.innerHTML = `共测试 ${testScores.length} 个分数点，通过 ${passCount} 个，失败 ${failCount} 个。`;
+      
+      // 显示详细的映射数据
+      console.log('当前映射数据:', mapping);
+    }
+    
+    // 初始化事件监听
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('run-all-tests').addEventListener('click', runAllTests);
+      document.getElementById('test-specific-score').addEventListener('click', function() {
+        const startScore = prompt('请输入起始分数 (55-174):', '55');
+        const endScore = prompt('请输入结束分数 (55-174):', '174');
+        
+        const start = parseInt(startScore);
+        const end = parseInt(endScore);
+        
+        if (!isNaN(start) && !isNaN(end) && start >= 55 && end <= 174 && start <= end) {
+          // 运行特定分数段的测试
+          const resultsBody = document.getElementById('test-results-body');
+          resultsBody.innerHTML = '';
+          
+          let passCount = 0;
+          let failCount = 0;
+          
+          // 筛选测试分数
+          const filteredTests = testScores.filter(test => test.score >= start && test.score <= end);
+          
+          filteredTests.forEach(test => {
+            const result = runTest(test);
+            resultsBody.appendChild(result.row);
+            if (result.pass) {
+              passCount++;
+            } else {
+              failCount++;
+            }
+          });
+          
+          // 更新摘要
+          const summary = document.getElementById('test-summary');
+          summary.innerHTML = `测试分数范围 ${start}-${end}，共测试 ${filteredTests.length} 个分数点，通过 ${passCount} 个，失败 ${failCount} 个。`;
+        } else {
+          alert('请输入有效的分数范围！');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

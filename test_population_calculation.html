@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EQ情商测评 - 人口统计计算精确性测试</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#6C2BD9',
+            accent: '#8A4FFF',
+            light: '#F8F4FF',
+            dark: '#333333',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .transition-custom {
+        transition: all 0.3s ease;
+      }
+      .bg-correct {
+        background-color: rgba(72, 187, 120, 0.1);
+      }
+      .bg-incorrect {
+        background-color: rgba(245, 101, 101, 0.1);
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans p-8">
+  <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-6">
+    <h1 class="text-2xl font-bold text-primary mb-6 text-center">人口统计计算精确性测试</h1>
+    
+    <div class="mb-8">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">计算逻辑验证</h2>
+      <p class="text-gray-700 mb-4">
+        本测试验证EQ情商测评中"超过世界人群占比"和"超过人数"的计算精确性。
+        全球人口按84亿计算，根据用户得分计算精确到个位数的百分比占比，
+        然后计算出用户超过的具体人数。
+      </p>
+      
+      <div class="overflow-x-auto">
+        <table class="min-w-full bg-white border border-gray-200">
+          <thead>
+            <tr class="bg-gray-50">
+              <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">得分</th>
+              <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">百分比</th>
+              <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">计算过程</th>
+              <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">超过人数</th>
+              <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">格式化显示</th>
+              <th class="py-2 px-4 border-b border-gray-200 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">验证</th>
+            </tr>
+          </thead>
+          <tbody id="test-table-body">
+            <!-- 测试数据将通过JavaScript动态生成 -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <div class="mb-8">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">自定义得分测试</h2>
+      <div class="flex items-center space-x-4">
+        <input type="number" id="custom-score" min="0" max="174" value="130" class="border rounded-lg px-3 py-2 w-32">
+        <button id="calculate-btn" class="bg-primary hover:bg-accent text-white font-medium py-2 px-4 rounded-lg transition-custom">
+          计算结果
+        </button>
+      </div>
+      <div id="custom-result" class="mt-4 p-4 bg-light rounded-lg hidden">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">您的得分:</span>
+              <span id="custom-score-display" class="font-medium">130</span>
+            </div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">世界人群占比:</span>
+              <span id="custom-percentile" class="font-medium text-primary">68%</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">超过人数:</span>
+              <span id="custom-population" class="font-medium text-primary">57.12亿</span>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-2">
+              <span class="text-gray-600">计算过程:</span>
+              <span id="custom-calculation" class="font-medium text-sm">84亿 × 68% = 57.12亿</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">精确数值:</span>
+              <span id="custom-exact" class="font-medium text-sm">571,200,000</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="p-4 bg-light rounded-lg">
+      <h3 class="font-semibold text-primary mb-2">计算逻辑说明</h3>
+      <p class="text-gray-700 mb-2">
+        根据欧洲流行的EQ国际标准版33题测试的得分分布，我们采用以下计算逻辑：
+      </p>
+      <ul class="list-disc pl-5 mt-2 space-y-1 text-gray-700">
+        <li>0-89分：0%-9%（线性分布）</li>
+        <li>90-129分：10%-50%（线性分布）</li>
+        <li>130-149分：50%-85%（线性分布）</li>
+        <li>150-174分：86%-99%（线性分布）</li>
+      </ul>
+      <p class="text-gray-700 mt-2">
+        超过人数 = 全球人口总数（84亿）× 百分比占比
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // 根据得分计算精确的百分位数值
+    function calculatePercentile(totalScore) {
+      let worldPercentile;
+      
+      if (totalScore >= 150) {
+        // 150-174分：高于85%，计算更精确的百分比
+        // 150分对应86%，174分对应99%
+        worldPercentile = Math.min(99, 85 + Math.round((totalScore - 149) * 0.56)).toString() + '%';
+      } else if (totalScore >= 130) {
+        // 130-149分：50%-85%，计算更精确的百分比
+        // 130分对应50%，149分对应85%
+        worldPercentile = Math.round(50 + ((totalScore - 130) / 19) * 35).toString() + '%';
+      } else if (totalScore >= 90) {
+        // 90-129分：10%-50%，计算更精确的百分比
+        // 90分对应10%，129分对应50%
+        worldPercentile = Math.round(10 + ((totalScore - 90) / 39) * 40).toString() + '%';
+      } else {
+        // 0-89分：低于10%，计算更精确的百分比
+        // 0分对应0%，89分对应9%
+        worldPercentile = Math.min(9, Math.round((totalScore / 89) * 9)).toString() + '%';
+      }
+      
+      return worldPercentile;
+    }
+    
+    // 计算超过的人数
+    function calculatePeopleExceeded(percentileStr) {
+      const worldPopulation = 8400000000; // 全球人口84亿
+      const percentileValue = parseFloat(percentileStr) || 0; // 确保不为NaN
+      const peopleExceeded = (worldPopulation * (percentileValue / 100));
+      const peopleExceededRounded = Math.round(peopleExceeded); // 精确到个位数
+      return {
+        exact: peopleExceeded,
+        rounded: peopleExceededRounded
+      };
+    }
+    
+    // 格式化数字（添加千位分隔符，保持适当精度）
+    function formatNumber(num) {
+      // 确保输入是数字
+      num = Number(num);
+      
+      // 处理NaN情况
+      if (isNaN(num)) {
+        return "0";
+      }
+      
+      // 对于大于等于1亿的数字，保留2位小数
+      if (num >= 100000000) {
+        return (num / 100000000).toFixed(2) + '亿';
+      }
+      // 对于大于等于100万的数字，保留1位小数
+      else if (num >= 1000000) {
+        return (num / 10000).toFixed(1) + '万';
+      }
+      // 对于大于等于1万的数字，不保留小数
+      else if (num >= 10000) {
+        return Math.round(num / 10000) + '万';
+      }
+      // 对于小于1万的数字，添加千位分隔符
+      else {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      }
+    }
+    
+    // 添加千位分隔符
+    function addCommas(num) {
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    
+    // 生成测试数据
+    function generateTestData() {
+      const testScores = [
+        { score: 0, expectedPercentile: "0%", expectedPopulation: "0" },
+        { score: 45, expectedPercentile: "4%", expectedPopulation: "3.36亿" },
+        { score: 89, expectedPercentile: "9%", expectedPopulation: "7.56亿" },
+        { score: 90, expectedPercentile: "10%", expectedPopulation: "8.40亿" },
+        { score: 100, expectedPercentile: "20%", expectedPopulation: "16.80亿" },
+        { score: 129, expectedPercentile: "50%", expectedPopulation: "42.00亿" },
+        { score: 130, expectedPercentile: "50%", expectedPopulation: "42.00亿" },
+        { score: 140, expectedPercentile: "68%", expectedPopulation: "57.12亿" },
+        { score: 149, expectedPercentile: "85%", expectedPopulation: "71.40亿" },
+        { score: 150, expectedPercentile: "86%", expectedPopulation: "72.24亿" },
+        { score: 160, expectedPercentile: "92%", expectedPopulation: "77.28亿" },
+        { score: 174, expectedPercentile: "99%", expectedPopulation: "83.16亿" }
+      ];
+      
+      const tableBody = document.getElementById('test-table-body');
+      let allCorrect = true;
+      
+      testScores.forEach(test => {
+        const percentile = calculatePercentile(test.score);
+        const populationResult = calculatePeopleExceeded(percentile);
+        const formattedPopulation = formatNumber(populationResult.rounded);
+        const exactFormatted = addCommas(populationResult.rounded);
+        
+        // 验证结果
+        const isPercentileCorrect = percentile === test.expectedPercentile;
+        const isPopulationCorrect = formattedPopulation === test.expectedPopulation;
+        const isCorrect = isPercentileCorrect && isPopulationCorrect;
+        
+        if (!isCorrect) {
+          allCorrect = false;
+        }
+        
+        // 计算过程说明
+        const percentileValue = parseFloat(percentile);
+        const calculationDesc = `84亿 × ${percentileValue}% = ${(populationResult.exact / 100000000).toFixed(2)}亿`;
+        
+        const row = document.createElement('tr');
+        row.className = isCorrect ? 'bg-correct' : 'bg-incorrect';
+        
+        row.innerHTML = `
+          <td class="py-2 px-4 border-b border-gray-200">${test.score}</td>
+          <td class="py-2 px-4 border-b border-gray-200 font-medium ${isPercentileCorrect ? 'text-green-600' : 'text-red-600'}">
+            ${percentile} ${!isPercentileCorrect ? `<span class="text-xs text-gray-500">(预期: ${test.expectedPercentile})</span>` : ''}
+          </td>
+          <td class="py-2 px-4 border-b border-gray-200 text-sm">${calculationDesc}</td>
+          <td class="py-2 px-4 border-b border-gray-200 text-sm">${exactFormatted}</td>
+          <td class="py-2 px-4 border-b border-gray-200 font-medium ${isPopulationCorrect ? 'text-green-600' : 'text-red-600'}">
+            ${formattedPopulation} ${!isPopulationCorrect ? `<span class="text-xs text-gray-500">(预期: ${test.expectedPopulation})</span>` : ''}
+          </td>
+          <td class="py-2 px-4 border-b border-gray-200">
+            <i class="fa ${isCorrect ? 'fa-check text-green-600' : 'fa-times text-red-600'}"></i>
+          </td>
+        `;
+        
+        tableBody.appendChild(row);
+      });
+      
+      // 添加总结行
+      const summaryRow = document.createElement('tr');
+      summaryRow.className = 'bg-gray-50';
+      summaryRow.innerHTML = `
+        <td colspan="6" class="py-3 px-4 text-center font-semibold ${allCorrect ? 'text-green-600' : 'text-red-600'}">
+          ${allCorrect ? '✓ 所有测试用例通过！计算逻辑准确。' : '✗ 部分测试用例失败，请检查计算逻辑。'}
+        </td>
+      `;
+      tableBody.appendChild(summaryRow);
+    }
+    
+    // 自定义得分计算
+    document.getElementById('calculate-btn').addEventListener('click', function() {
+      const scoreInput = document.getElementById('custom-score');
+      const score = parseInt(scoreInput.value);
+      
+      if (isNaN(score) || score < 0 || score > 174) {
+        alert('请输入有效的得分（0-174）');
+        return;
+      }
+      
+      const percentile = calculatePercentile(score);
+      const populationResult = calculatePeopleExceeded(percentile);
+      const formattedPopulation = formatNumber(populationResult.rounded);
+      const exactFormatted = addCommas(populationResult.rounded);
+      
+      // 计算过程说明
+      const percentileValue = parseFloat(percentile);
+      const calculationDesc = `84亿 × ${percentileValue}% = ${(populationResult.exact / 100000000).toFixed(2)}亿`;
+      
+      document.getElementById('custom-score-display').textContent = score;
+      document.getElementById('custom-percentile').textContent = percentile;
+      document.getElementById('custom-population').textContent = formattedPopulation;
+      document.getElementById('custom-calculation').textContent = calculationDesc;
+      document.getElementById('custom-exact').textContent = exactFormatted;
+      document.getElementById('custom-result').classList.remove('hidden');
+    });
+    
+    // 页面加载完成后生成测试数据
+    window.addEventListener('load', generateTestData);
+  </script>
+</body>
+</html>
